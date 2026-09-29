@@ -1,0 +1,118 @@
+#+title: A Likelihood Ratio for Event Reconstruction
+#+options: toc:nil
+
+This repository computes the evidential likelihood ratio of Section 5 of /Forensic
+Event Reconstruction in Probabilistic-Nondeterministic Systems/ (Gruber and Hornung):
+four scheduler-extremal probabilities of a single path event, taken over two
+restricted worlds and assembled outside the model checker (Definition 1). The
+arithmetic is exact, rationals from end to end with no floating point, computed with
+[[https://www.stormchecker.org/][Storm]] through =stormpy=. There are two models: the
+paper's epsilon-program (Listing 1) and a probabilistic ACME printer case study.
+
+No result is typed in. Every run rebuilds the numbers from the two model files and
+checks them against the recorded output, byte for byte.
+
+* Reproduce it
+
+Run =./reproduce.sh=. It prints the toolchain versions, re-runs every code block in
+both notebooks and diffs the fresh output against what is recorded, and regenerates
+the model-size tables.
+
+#+begin_src bash
+# Docker: the base image already carries stormpy 1.14.0, Storm and Spot.
+docker build -t pec .
+docker run --rm pec
+
+# Native (Linux x86_64/aarch64 or macOS aarch64, Python 3.10 or later):
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+./reproduce.sh
+#+end_src
+
+A good run ends like so:
+
+#+begin_example
+== toolchain ==
+python  3.11.2
+stormpy 1.14.0
+
+== notebooks: tangle every code block to build/tangled/ and run it, checking the recorded output ==
+notebooks: 18/18 byte-identical (tangled to build/tangled)
+
+== sizes tables: write build/tables/{acme,eps}_case_models_table.tex (wall-clock, not byte-checked) ==
+wrote build/tables/acme_case_models_table.tex (4 worlds)
+wrote build/tables/eps_case_models_table.tex (3 worlds)
+
+REPRODUCTION OK
+#+end_example
+
+The results are exact rationals under pinned policy iteration, so they come out the
+same on every machine and architecture.
+
+* Layout
+
+#+begin_example
+├── reproduce.sh     one-command reproduction
+├── Dockerfile       FROM movesrwth/stormpy:1.14.0
+├── models/          the two PRISM models and their properties, plus the
+│                    hand-authored *.tex fragments (the two listings, the figure)
+├── computation/     the two org notebooks and scripts/ (run_notebook_code.py, the
+│                    byte-repro gate; calc_lr_interval.py, the LR assembly;
+│                    run_benchmark_on_models.py, the model-size benchmark)
+└── build/tables/    generated tables (written by a run): the LR tables from the
+                     notebooks and the model-size tables from the benchmark
+#+end_example
+
+* The two models
+
+- *Epsilon-program* (=models/eps.prism=, Listing 1). With the maintenance window off
+  (phi=0) the ratio is the point value 999. Turn it on (phi=1/2) and the four bounds
+  separate into the interval [999/2, 1998], whose two ends land in different bands of
+  the verbal scale. At eps=0 the competing action is refuted and the ratio is
+  +infinity. Walked through in [[file:computation/eps.org][computation/eps.org]].
+- *ACME printer* (=models/acme_case.prism=, scenario in =models/acme-scenario.md=).
+  The evidence is read at acquisition. A found record gives the same ratio 1000 at
+  every housekeeping rate, since that rate cancels between the worlds. An empty slot
+  and the unresolved-dispute row give the absence case and a genuine interval. Walked
+  through in [[file:computation/acme.org][computation/acme.org]].
+
+* The notebooks
+
+[[file:computation/eps.org][computation/eps.org]] and
+[[file:computation/acme.org][computation/acme.org]] are literate walkthroughs. Each
+reproduces the paper's numbers from plain =stormpy= queries and imports nothing from
+the rest of the repository, so you can follow the method end to end. Both also
+assemble their four probabilities into the paper's LR table through
+=calc_lr_interval.assemble_lr= (=computation/scripts/calc_lr_interval.py=), the one
+place a division happens.
+[[file:computation/scripts/run_notebook_code.py][run_notebook_code.py]] is the gate
+=reproduce.sh= calls: it tangles every block, runs it, and checks the recorded output
+and every generated table for byte-identical regeneration, without Emacs.
+
+* Paper artifacts
+
+The paper =\input='s these fragments. The hand-authored ones live in =models/=; the
+notebooks and the benchmark write their tables into =build/tables/= on each run.
+
+| File                         | Paper object                | Where it comes from                                              |
+|------------------------------+-----------------------------+------------------------------------------------------------------|
+| =eps_listing.tex=            | Listing 1 (epsilon-program) | hand-authored, =models/=                                         |
+| =acme_case_listing.tex=      | ACME model listing          | transcribed from =acme_case.prism=, =models/=                    |
+| =acme_mdp.tex=               | ACME state-graph figure     | hand-authored TikZ, =models/=                                    |
+| =eps_case_table.tex=         | epsilon-program LR table    | =computation/eps.org= into =build/tables/= (byte-stable)         |
+| =acme_case_table.tex=        | ACME LR table               | =computation/acme.org= into =build/tables/= (byte-stable)        |
+| =acme_case_models_table.tex= | ACME model sizes and build time | =computation/scripts/run_benchmark_on_models.py= into =build/tables/= (wall-clock) |
+| =eps_case_models_table.tex=  | epsilon-program model sizes and build time | =computation/scripts/run_benchmark_on_models.py= into =build/tables/= (wall-clock) |
+
+* Requirements
+
+- stormpy 1.14.0, which bundles Storm 1.14.0 with Spot. PyPI wheels cover Linux
+  x86_64/aarch64 on Python 3.10 or later; the Docker fallback image is
+  =movesrwth/stormpy:1.14.0=.
+- Nothing else beyond the Python standard library.
+
+* License and citation
+
+GPL-3.0 (see [[file:LICENSE][LICENSE]]), matching the Storm and stormpy toolchain this
+artifact builds on. If you use it, please cite /Forensic Event Reconstruction in
+Probabilistic-Nondeterministic Systems/ (Gruber and Hornung).

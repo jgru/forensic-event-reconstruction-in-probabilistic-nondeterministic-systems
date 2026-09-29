@@ -1,0 +1,71 @@
+// acme_case.props: named restricted-route properties for the ACME model's obsE/obsEp facets,
+// selected by name and never by index, following eps.props's pattern.
+//
+// F "obsE" is the observation event e = F E from Def. 1 (main.tex Sec. 5.3): entry e2 eventually
+// holds a deletion record owned by Bob (models/acme-scenario.md Sec. 8). obsE_min/obsE_max are
+// the two scheduler-extremal queries (Pmin/Pmax) run against whichever (d1,d2) world has been
+// instantiated. The same property text serves every world, so the observation is structurally,
+// not just promise-wise, identical across worlds.
+//
+// F "obsEp" is the E' observation event: entry e1 eventually holds a deletion record owned by
+// Alice. obsEp_min/obsEp_max mirror obsE_min/obsE_max exactly, over the dispute-2 worlds instead
+// of dispute-1.
+
+"obsE_min": Pmin=? [F "obsE"];
+"obsE_max": Pmax=? [F "obsE"];
+
+"obsEp_min": Pmin=? [F "obsEp"];
+"obsEp_max": Pmax=? [F "obsEp"];
+
+// F "acqE" is the acqE observation event: entry e2 eventually holds a deletion record owned by
+// Bob and the episode has reached the absorbing observation stage. This is row E's evidence read
+// at acquisition instead of ever-holds. acqE_min/acqE_max mirror obsE_min/obsE_max exactly, over
+// the same dispute-1 worlds as row E. The lockstep naming convention requires each pair to be the
+// facet name with the _min/_max suffixes.
+
+"acqE_min": Pmin=? [F "acqE"];
+"acqE_max": Pmax=? [F "acqE"];
+
+// F "fullE" (an inline expression, not a model label): the whole acquired directory read at once,
+// both entries holding a deletion record owned by Bob, e1=DEL_B & e2=DEL_B & st=7. It sharpens acqE
+// from "e2 alone" to "both slots", and is a compound of the same directory reads the label facets
+// use (e1, e2 and the ordinary stage counter st only, never act). Because its atom is not a label
+// declared in acme_case.prism, a build with properties=None does not carry it: the notebook block
+// that reads these two hands them to build_sparse_exact_model(..., properties=[...]) so Storm
+// registers the compound atom. fullE_min/fullE_max mirror acqE_min/acqE_max over the same dispute-1
+// worlds; keeping delta as it is, the LR they assemble is (1-delta)/delta = 999, one factor of
+// (1-delta) below acqE's 1/delta = 1000, because the extra e1=DEL_B clause excludes the misfile path.
+"fullE_min": Pmin=? [F (e1=DEL_B & e2=DEL_B & st=7)];
+"fullE_max": Pmax=? [F (e1=DEL_B & e2=DEL_B & st=7)];
+
+// F "absE" is the absence-of-evidence observation event: entry e2 is EMPTY and the episode has
+// reached the absorbing acquisition stage. This is the absence counterfactual for row E's
+// evidence, read at acquisition. absE_min/absE_max mirror acqE_min/acqE_max exactly, over the
+// same dispute-1 worlds as row E and acqE. The names follow the lockstep convention (facet name
+// plus _min/_max suffixes), and the direction of each formula below is checked structurally
+// rather than by eye, which guards against the mistake this facet first exposed: a draft that
+// shipped a Pmax=? formula under a _min name.
+
+"absE_min": Pmin=? [F "absE"];
+"absE_max": Pmax=? [F "absE"];
+
+// F "absEp" is the e1-absence-at-acquisition facet: entry e1 is EMPTY at the absorbing
+// acquisition stage. Ranges over e1 and the ordinary stage counter st only, never act. Unlike
+// absE/acqE, this facet is not invariant under the nested dispute-2 choice (printA/cancelA write
+// e1), so with d2 free its min/max genuinely differ. This is the artifact's native Def. 1
+// interval row. Names follow the lockstep convention, and direction is checked structurally like
+// every pair here.
+
+"absEp_min": Pmin=? [F "absEp"];
+"absEp_max": Pmax=? [F "absEp"];
+
+// obsEp_witness: storm-CLI-equivalent documentation only, never executed through the Python
+// binding. stormpy's property parser keeps the inner path formula but silently discards the
+// `filter(...)` aggregation and state restriction, so parsing this text through
+// stormpy.parse_properties_for_prism_program would silently answer the unfiltered query instead
+// of the deterministic-prefix-restricted one its text promises. The witness this line documents,
+// Pmin=?/Pmax=? [F "obsEp"] restricted to paths whose state at the end of the deterministic
+// prefix satisfies st=2 (the dispute-2 decision state is st=2), is instead realized by hand in
+// models/validate_acme.py, which walks the model's own transition matrix rather than trusting the
+// binding to honor this clause.
+// "obsEp_witness": filter(forall, Pmax=? [F "obsEp"], st=2);
