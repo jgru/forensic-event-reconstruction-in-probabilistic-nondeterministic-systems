@@ -1,0 +1,64 @@
+#+title: The models
+#+options: toc:nil
+
+This artifact checks two probabilistic-nondeterministic programs (MDPs): the
+paper's epsilon-program and a probabilistic version of Gladyshev & Patel's ACME
+printer case. The authoritative sources are the PRISM files =models/eps.prism=
+and =models/acme_case.prism=. The GCL listings the paper prints are
+=models/eps_listing.tex= and =models/acme_case_listing.tex=; the state graphs
+below are rendered from =models/eps_mdp.tex= and =models/acme_mdp.tex=. The full
+walkthroughs, with the Storm queries and the assembled likelihood ratios, are in
+=computation/eps.org= and =computation/acme.org=.
+
+* The epsilon-program
+
+Exactly one of two candidate actions runs, =A_I= or =A_J=, and the question is
+which. Both set the flag =a= and produce the artifact =b=1=; they differ only in
+how reliably they leave the side trace =c=1=: with probability =1-eps= under
+=A_I=, only =eps= under =A_J=. Before the state is acquired a maintenance task
+may run (=mu=) or not (=mu-bar=); when it runs it clears the trace with
+probability =phi=. The window then closes (=d=1=) and the state is acquired,
+after which only the idle action =iota= is enabled. The evidence facet is =E=,
+the trace still present at acquisition, =c=1 & d=1=. The maintenance choice and
+the two rates are shared by both worlds, so the discrimination comes entirely
+from which action ran. (=models/eps.prism= and =computation/eps.org= name the two
+actions =sig1=/=sig2= and the skip =skipMu=.)
+
+#+caption: State graph of the epsilon-program, rendered from =models/eps_mdp.tex=. Dots mark probabilistic branching; double circles are the acquired states (=d=1=); the shaded =s3= is the only state where =E= holds (=c=1 & d=1=).
+#+name: fig-eps-mdp
+[[file:figures/eps_mdp.png]]
+
+* The ACME printer case study
+
+A shared printer keeps jobs in a directory with entries =e1=, =e2=. A job takes
+the first free entry, a deleted entry is reused, and printing leaves a deletion
+record that keeps the owner's name (=del_A=, =del_B=); each user queues one job
+at a time. Alice claims she never submitted a print job; Bob, the only other
+user, contests this. Because entries are reused, a lone user's jobs only ever
+occupy =e1=, so =e2= holds a record only if =e1= was still occupied when a
+submission arrived. On the fixed timeline (Alice before Bob, Bob submits and
+prints two jobs, Alice's job still queued when Bob submits his first), Alice's
+job in =e1= sends Bob's first job to =e2=; if Alice never filed, =e2= is reached
+only when the allocator misfiles Bob's second job. The examiner acquires the
+directory with both slots holding Bob's record, =e1=del_B= and =e2=del_B= at
+=st=7=; the =e1= record is Bob's own later printing and is neutral between the
+two accounts, so the discriminative evidence is =e2=del_B=.
+
+Two storage effects enter as shared parameters. Misallocation =delta= decides
+where Bob's second job lands, not whether it prints (=delta=10^-3=). Housekeeping
+survival =q= is the chance a deletion record is still there at acquisition: a
+spooler configuration unknown to the examiner but identical in both worlds, so it
+is carried as a parameter and evaluated at =q=0.995= (lazy) and =q=0.005=
+(aggressive).
+
+#+caption: State graph of the ACME model, rendered from =models/acme_mdp.tex=. Each state shows =e1= and =e2=; the column is the stage =st=. Edges carry their action; dots mark probabilistic branching (placement race =delta=, housekeeping survival =q=). Double circles are the acquired states; the dashed one is where housekeeping wiped both entries, the single state every =1-q= failure reaches. The shaded state is the full facet =e1=e2=del_B= at =st=7=, reachable in both worlds.
+#+name: fig-acme-mdp
+[[file:figures/acme_mdp.png]]
+
+* Regenerating the figures
+
+The PNGs in =figures/= are rendered from the =.tex= sources with =pdflatex= and
+=pdftoppm= (extract each =tikzpicture=, wrap it in a =standalone= document with
+=amsmath=, =tikz=, and the =\id=/=\AI=/=\AJ= macros, then convert the PDF). They
+are committed so the graphs show here without a LaTeX install; regenerate them
+whenever =models/eps_mdp.tex= or =models/acme_mdp.tex= changes.

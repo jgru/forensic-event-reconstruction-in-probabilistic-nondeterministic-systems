@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this artifact, please cite the accompanying paper (see preferred-citation)."
+title: "Evidential likelihood-ratio calculator (Section 5 case-study artifact)"
+abstract: >-
+  Code-only artifact that computes the evidential likelihood ratio of Section 5 of the
+  accompanying paper: four scheduler-extremal probabilities of one path event across two
+  restricted worlds, assembled outside the model checker and computed exactly (rationals
+  end to end) with Storm through stormpy, on two models (an epsilon-program and a
+  probabilistic ACME printer case study). Reproducible with one command.
+type: software
+# Anonymized for double-blind review; author and repository details to be filled in on acceptance.
+authors:
+  - name: "Anonymous (double-blind submission)"
+license: GPL-3.0-or-later
+version: "1.0.0"
+date-released: "2026-09-30"
+keywords:
+  - digital forensics
+  - event reconstruction
+  - probabilistic model checking
+  - likelihood ratio
+  - Storm
+  - stormpy
+  - Markov decision process
+preferred-citation:
+  type: conference-paper
+  title: "Forensic Event Reconstruction in Probabilistic-Nondeterministic Systems"
+  authors:
+    - name: "Anonymous (double-blind submission)"
+  year: 2027
+  collection-title: "Proceedings of DFRWS EU 2027"

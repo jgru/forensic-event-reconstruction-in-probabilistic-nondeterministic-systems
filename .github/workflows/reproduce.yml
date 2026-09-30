@@ -1,0 +1,42 @@
+name: reproduce
+
+# Runs reproduce.sh on every push, two ways: natively with a pip-installed stormpy (the
+# README's native path) and through the documented Docker image (movesrwth/stormpy:1.14.0).
+# Each runs the fast smoke check first, then the full byte-for-byte reproduction.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install stormpy
+        run: pip install -r requirements.txt
+
+      - name: Smoke check
+        run: bash reproduce.sh --smoke
+
+      - name: Full reproduction
+        run: bash reproduce.sh
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the reproduction image
+        run: docker build -t pec .
+
+      - name: Smoke check
+        run: docker run --rm pec --smoke
+
+      - name: Full reproduction
+        run: docker run --rm pec

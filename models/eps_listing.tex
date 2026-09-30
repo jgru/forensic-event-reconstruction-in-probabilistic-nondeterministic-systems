@@ -1,0 +1,39 @@
+\begin{figure}[pos=ht]
+  \centering
+  % Counter mangling to make this effectively use a \thelstlisting-statement
+  \begin{fig2lst}
+    \begin{gclboxmd}
+      \footnotesize
+      \setlength{\tabcolsep}{1.5pt}
+      \begin{process}
+        \decl{Variables:}{$\{a, b, c, d\}$}
+        \decl{Initial state:}{$\{a=0,\ b=0,\ c=0,\ d=0\}$}
+        \begin{cspfx}
+          \erstecspfxzeile{$\AI$: $a=0$}
+          {$\pupd{1{-}\varepsilon}{a \assign 1 \parupd b \assign 1 \parupd c \assign 1}$}
+          \cspfxbranch{$\pupd{\varepsilon}{a \assign 1 \parupd b \assign 1}$}
+          \cspfxzeile{$\AJ$: $a=0$}
+          {$\pupd{\varepsilon}{a \assign 1 \parupd b \assign 1 \parupd c \assign 1}$}
+          \cspfxbranch{$\pupd{1{-}\varepsilon}{a \assign 1 \parupd b \assign 1}$}
+          \cspfxzeile{$\mu$: $a=1 \wedge d=0$}
+          {$\pupd{\varphi}{d \assign 1 \parupd c \assign 0}$}
+          \cspfxbranch{$\pupd{1{-}\varphi}{d \assign 1}$}
+          \cspfxzeile{$\bar{\mu}$: $a=1 \wedge d=0$}
+          {$d \assign 1$}
+          \cspfxzeile{$\iota$: $a=1 \wedge d=1$}
+          {$a \assign 1$}
+        \end{cspfx}
+      \end{process}
+    \end{gclboxmd}
+    \caption{Example program with probabilistic effects: both actions
+      produce the artifact $b=1$; the side trace $c=1$ appears with
+      probability $1-\varepsilon$ under $\AI$ but only $\varepsilon$
+      under $\AJ$. While the maintenance window is still open (flag
+      $d=0$), a maintenance task may run ($\mu$, clearing the side
+      trace, $c \assign 0$, with probability $\varphi$) or not
+      ($\bar{\mu}$), the specification leaves this open. Either way
+      the window closes and the state is acquired ($d \assign 1$);
+      afterwards, only the idle action $\iota$ is enabled.}
+    \label{lst:eps-example}
+  \end{fig2lst}
+\end{figure}

@@ -137,11 +137,11 @@ ACME_BUILDS = (
 )
 # The boundary queries behind tab:acme-lr, used only to bound the per-query model-checking cost.
 ACME_CHECK = (
-    ("acqE", ("d1=1,d2=0,delta=1/1000,q=199/200", "d1=2,d2=0,delta=1/1000,q=199/200")),
-    ("acqE", ("d1=1,d2=0,delta=0,q=199/200", "d1=2,d2=0,delta=0,q=199/200")),
-    ("absE", ("d1=1,d2=0,delta=1/1000,q=199/200", "d1=2,d2=0,delta=1/1000,q=199/200")),
-    ("absE", ("d1=1,d2=0,delta=1/1000,q=1/200", "d1=2,d2=0,delta=1/1000,q=1/200")),
-    ("absEp", ("d1=1,d2=0,delta=1/1000,q=199/200", "d1=2,d2=0,delta=1/1000,q=199/200")),
+    ("obsE2only", ("d1=1,d2=0,delta=1/1000,q=199/200", "d1=2,d2=0,delta=1/1000,q=199/200")),
+    ("obsE2only", ("d1=1,d2=0,delta=0,q=199/200", "d1=2,d2=0,delta=0,q=199/200")),
+    ("obsE2empty", ("d1=1,d2=0,delta=1/1000,q=199/200", "d1=2,d2=0,delta=1/1000,q=199/200")),
+    ("obsE2empty", ("d1=1,d2=0,delta=1/1000,q=1/200", "d1=2,d2=0,delta=1/1000,q=1/200")),
+    ("obsE1empty", ("d1=1,d2=0,delta=1/1000,q=199/200", "d1=2,d2=0,delta=1/1000,q=199/200")),
 )
 ACME_HEADER = (
     r"\bfseries World & {\bfseries\boldmath $\delta$} & \bfseries states & "
@@ -174,7 +174,7 @@ def main():
         "Reachable sizes and median build time of the four restricted worlds behind "
         "\\cref{tab:acme-lr}, at each misallocation rate~$\\delta$ (sizes are $q$-invariant, "
         "shown at $q=199/200$). The single extra choice over states in "
-        "$\\mathcal{M}^{\\id{sub}_A}$ is the unresolved dispute~2; $\\mathcal{M}^{\\id{skip}_A}$ "
+        "$\\mathcal{M}^{\\id{sub}_A}$ is the open choice at $\\mathit{st}=2$; $\\mathcal{M}^{\\id{skip}_A}$ "
         "is a Markov chain. Build (model construction under Storm's exact rational engine, "
         "policy iteration) dominates; the model-checking step adds at most "
         f"{acme_max:.1f}\\,ms per query. Times on a commodity laptop ({HOST})."

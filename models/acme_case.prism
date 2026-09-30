@@ -24,8 +24,8 @@
 //
 // Parameter domain: q=0 makes the observed record unreachable in both worlds and is excluded by
 // Sec. 5's well-formedness precondition (E reachable); q=1 zeroes the absence facets'
-// denominators (absEp's D = 1-q) and is excluded wherever an absence facet is queried. Bracket:
-// (0,1] for the found-record facets, (0,1) for absEp/absE. Illustrative points are 199/200 (lazy
+// denominators (obsE1empty's D = 1-q) and is excluded wherever an absence facet is queried. Bracket:
+// (0,1] for the found-record facets, (0,1) for obsE1empty/obsE2empty. Illustrative points are 199/200 (lazy
 // housekeeping) and 1/200 (aggressive), the two calibrated rates of the old regime design, now
 // analysis inputs rather than scheduler branches.
 //
@@ -69,23 +69,23 @@
 //       why no state deadlocks in any of the nine (d1,d2) worlds. This is checked across all
 //       eighteen (world, delta) combinations.
 //
-// Outcome-closedness: the acqE/absE/absEp facets read the directory at the absorbing acquisition
+// Outcome-closedness: the obsE2only/obsE2empty/obsE1empty facets read the directory at the absorbing acquisition
 // stage, which is well-formed only if that stage is reached with probability 1 under every
 // scheduler. It is: every command strictly advances `st` until the `iota` self-loop, and at
 // least one command is enabled at every reachable st<7 valuation in every world, so each
-// acqE/absE/absEp facet's own st=7 conjunct is reached almost surely.
+// obsE2only/obsE2empty/obsE1empty facet's own st=7 conjunct is reached almost surely.
 //
 // Action-annotation totality: each command's successor state carries exactly that command's
 // declared act constant, checked per transition via Storm's choice_labeling. That is stronger
-// than merely carrying some non-bot value: a command that forgot its own `act'` assignment could
-// still satisfy that by inheriting its predecessor's already-non-bot value. Note that `printB1`
+// than merely carrying some non-bot value, which a command that forgot its own `act'` assignment
+// could still do by inheriting its predecessor's non-bot value. Note that `printB1`
 // labels two distinct commands (the st=2 form printing Bob's first job when it landed in e1, and
 // the st=3 form printing it when it landed in e2). Both carry the same PRINT_B1 constant because
 // it is the same conceded device event either way, so it needs no special case in the
 // ACTION_TO_ACT_CONST mapping, which is keyed by label.
 //
 // No facet holds at the source state: checked across all eighteen (world, delta) combinations,
-// over all five facets (obsE, obsEp, acqE, absE, absEp).
+// over all five facets (obsE, obsEp, obsE2only, obsE2empty, obsE1empty).
 //
 // Three directory invariants (acme-scenario.md Sec. 7, renumbered for the seven-stage ladder):
 //   (I1) Every reachable state with st=5 has exactly one of e1,e2 equal to JOB_B and neither
@@ -102,17 +102,17 @@
 // and the skip_A world do collapse to DTMCs on their reachable parts, so the Sec. 5.3 DTMC
 // point-value clause applies to them directly. Only the (d1=1, d2=0) world keeps nondeterminism:
 // the nested dispute-2 choice, genuine in-episode uncertainty (the case leaves Alice's second
-// action unresolved). The e2 facets (obsE, acqE, absE) are invariant under that choice, because
+// action unresolved). The e2 facets (obsE, obsE2only, obsE2empty) are invariant under that choice, because
 // printA/cancelA write e1 only and the downstream e2 dynamics coincide, so their Pmin/Pmax
-// coincide even there (the facet-invariance generalization of the DTMC clause). absEp (over e1)
+// coincide even there (the facet-invariance generalization of the DTMC clause). obsE1empty (over e1)
 // is not invariant under it, by design: its min/max genuinely differ with d2 free, and that
 // spread is the artifact's native Def. 1 interval row. `subB2`'s placement race (st=4) and
 // `housekeep`'s lottery (st=6) are probabilistic branches, never scheduler choices.
 //
-// Cancellation lemma: in every world, bounds(acqE) = q * bounds(obsE) elementwise. The record
+// Cancellation lemma: in every world, bounds(obsE2only) = q * bounds(obsE) elementwise. The record
 // sits in e2 at the lottery stage iff it was ever written (a transient overwrite by subB2's
 // fall-through branch is always restored by printB2), and the lottery is the final,
-// facet-independent step. So the acqE likelihood ratio equals the obsE ratio, 1/delta, for every
+// facet-independent step. So the obsE2only likelihood ratio equals the obsE ratio, 1/delta, for every
 // q: the survival factor cancels across the two worlds because it is shared. Both probabilities
 // are polynomials of degree <= 1 in q (the lottery draws once per path), so the two instantiated
 // q points suffice to prove the identity for all q.
@@ -137,7 +137,7 @@
 // state and read Pmin=?[F "obsEp"] there directly, without restricting to initial states.
 //
 // Observation-facet independence (main.tex Sec. 4.1 closing remark + Sec. 5.2): all five labels
-// "obsE", "obsEp", "acqE", "absE" and "absEp" range over directory variables only (and, for the
+// "obsE", "obsEp", "obsE2only", "obsE2empty" and "obsE1empty" range over directory variables only (and, for the
 // at-acquisition facets, the ordinary stage-counter variable st), and mention no `act` atom.
 // Which action occurred is exactly what is to be inferred, so no evidence facet may ever inspect
 // it. The st=7 conjuncts fix when the evidence is read (at acquisition, the absorbing stage),
@@ -285,31 +285,31 @@ label "cancelA" = act=CANCEL_A;
 // cross-check (header note above), and row E's own evidence event.
 label "obsE" = e2=DEL_B;
 
-// Observation facet E' (acme-scenario.md Sec. 8): entry 1 holds a deletion record whose
-// preserved owner is Alice. Ranges over e1 only, never act, so which action occurred at the
+// Observation facet E' (acme-scenario.md Sec. 8): entry e1 holds a deletion record owned by
+// Alice. Ranges over e1 only, never act, so which action occurred at the
 // dispute-2 decision state (printA vs cancelA) stays exactly what is to be inferred.
 label "obsEp" = e1=DEL_A;
 
-// Observation facet acqE (acme-scenario.md Sec. 8): entry e2 holds a deletion record owned by
+// Observation facet obsE2only (acme-scenario.md Sec. 8): entry e2 holds a deletion record owned by
 // Bob and the episode has reached the absorbing acquisition stage. This is row E's evidence read
 // at acquisition instead of ever-holds. st is an ordinary model variable of Sec. 7, never the
 // action annotation; the conjunct fixes when the evidence is read, not what it says. A label
 // adds no states, so it changes none of the state counts above.
-label "acqE" = e2=DEL_B & st=7;
+label "obsE2only" = e2=DEL_B & st=7;
 
-// Observation facet absE (acme-scenario.md Sec. 8): entry e2 is EMPTY and the episode has
+// Observation facet obsE2empty (acme-scenario.md Sec. 8): entry e2 is EMPTY and the episode has
 // reached the absorbing acquisition stage. This is the absence counterfactual for row E's
 // evidence, read at acquisition. Ranges over e2 and the ordinary stage counter st, never act.
 // The st=7 conjunct is the vacuity fix: every entry starts EMPTY (Sec. 2/rule 5), so the bare
 // ever-holds reading F(e2=EMPTY) is vacuously 1 in every world and carries no evidential
 // content; only the at-acquisition conjunct makes this facet meaningful. A label adds no states,
 // so it changes none of the state counts above.
-label "absE" = e2=EMPTY & st=7;
+label "obsE2empty" = e2=EMPTY & st=7;
 
-// Observation facet absEp: entry e1 is EMPTY at the absorbing acquisition stage, the e1-absence
+// Observation facet obsE1empty: entry e1 is EMPTY at the absorbing acquisition stage, the e1-absence
 // facet. Ranges over e1 and the ordinary stage counter st only, never act. Unlike the e2 facets,
-// absEp is not invariant under the nested dispute-2 choice (printA/cancelA write e1), so with d2
+// obsE1empty is not invariant under the nested dispute-2 choice (printA/cancelA write e1), so with d2
 // free its min/max genuinely differ. This is the artifact's native Def. 1 interval row (floor
 // exactly 1, ceiling 1 + delta*q/(1-q)). Queried only for q in (0,1), where its competing-world
 // probability is 1-q.
-label "absEp" = e1=EMPTY & st=7;
+label "obsE1empty" = e1=EMPTY & st=7;

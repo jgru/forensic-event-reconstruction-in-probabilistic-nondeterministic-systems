@@ -43,10 +43,9 @@ from fractions import Fraction
 class _Infinity:
     """
     Singleton +infinity marker for a refuted denominator (a Def. 1 boundary
-    case). Never a binary floating-point value:
-    this module's whole contract is exactness, and a binary floating-point
-    infinity would silently break it by contaminating any later arithmetic
-    with binary rounding. Compares equal only to itself.
+    case), never a floating-point value: this module's contract is exactness,
+    and a float infinity would silently break it by contaminating later
+    arithmetic with rounding. Compares equal only to itself.
     """
 
     def __repr__(self):

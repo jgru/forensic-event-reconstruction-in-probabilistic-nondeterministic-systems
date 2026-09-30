@@ -44,13 +44,10 @@ restriction, so each hypothesis gets its own world. The rates =eps= and
 =phi= are parameters: documented device behaviour, identical in both
 worlds, instantiated as exact rationals. The window (=mu= vs =skip_mu=) is
 in-episode nondeterminism no hypothesis resolves, and it is why the checker
-reports a smallest and a largest probability rather than one number. The
+reports a minimum and a maximum rather than a single number. The
 likelihood ratio is never something a model checker computes; it is
 assembled afterwards from four separately optimized extremal probabilities,
 pairing two restricted worlds against each other.
-
-This notebook uses only =models/eps.prism=, =models/eps.props= and a
-=stormpy= install.
 
 * The Queries
 
@@ -58,13 +55,13 @@ This section computes the result from =eps.prism= and =eps.props= using
 =stormpy=.
 
 Use a virtual environment with stormpy installed. Every block below calls
-=../.venv/bin/python= from =examples/=; substitute your own stormpy install
+=../.venv/bin/python= from =computation/=; substitute your own stormpy install
 at that same call site if needed.
 
 ** Inputs
 
 The two model files above, a model checker, and connective code that runs
-the checker and takes its answers.
+the checker and reads its answers.
 
 Notes:
 - via =build_sparse_exact_model= we get the arithmetic without having to deal with floats;
@@ -108,9 +105,9 @@ def ask(consts, prop_name):
 
 ** Which Constants Make Which World
 
-A word on notation first: the queries below are the paper's four boundary
-probabilities, =p^min_{sigma_1,E}= = Pr^min over the world where =sigma_1=
-acted, and so on (Sec. 5.3). Each is the minimum or maximum probability of
+The queries below are the paper's four boundary probabilities.
+=p^min_{sigma_1,E}= is Pr^min over the world where =sigma_1= acted, and so on
+(Sec. 5.3). Each is the minimum or maximum probability of
 the observation under any scheduler, one pair per hypothesis-induced world.
 The transcripts print them as =p^min= / =p^max= per world, and the two LR
 bounds assembled from them as =LR^min= and =LR^max=.
@@ -354,17 +351,9 @@ about the maintenance window; a point value is the special case, arising
 when nothing the model leaves open can affect the answer; and an unbounded
 ratio is a refutation, a different verdict from any finite number.
 
-Two model files (=eps.prism=, =eps.props=), a stormpy install, and the
-twenty-line helper printed above are everything this section required. None
-of this repository's Python files (=compute_lr.py=, =verify_lr.py=,
-=lr_interval.py=, =eps_case.py=) were imported or executed by any block in
-this section. The numbers still agree exactly with what those files report in
-=models/eps_verify_lr.org=, so the result does not depend on this
-repository's machinery. The paper's Sec. 5
-examples quote these numbers in prose. The point value and the interval are
-Examples 1 and 2, and the =eps=0= corner is its boolean-recovery remark. The
-next section assembles those same numbers into the paper's table float, as
-=computation/acme.org= does for the ACME case.
+The paper's Sec. 5 examples quote these numbers in prose: the point value and
+the interval are Examples 1 and 2, and the =eps=0= corner is its
+boolean-recovery remark.
 
 * From Numbers To A Table
 
@@ -388,9 +377,9 @@ sys.path.insert(0, "scripts")  # calc_lr_interval.py lives in computation/script
                                # relative so the block stays portable
 import calc_lr_interval as lr_interval
 
-# Row INPUTS only (which facet, which eps, which phi) -- never a value. Row key, facet stem, eps
-# string, phi string, target-world constants (sigma_1), competing-world constants (sigma_2). Both
-# worlds share the same facet obsC and the same two framework rates per row; only w flips.
+# Row inputs only (which facet, which eps, which phi), never a value. Row key, facet stem,
+# eps string, phi string, target-world constants (sigma_1), competing-world constants (sigma_2).
+# Both worlds share the same facet obsC and the same two framework rates per row; only w flips.
 ROWS = (
     ("obsC@eps=1/1000,phi=1/2", "obsC", "1/1000", "1/2",
      "w=1,eps=1/1000,phi=1/2", "w=2,eps=1/1000,phi=1/2"),
