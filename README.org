@@ -1,35 +1,45 @@
-#+title: A Likelihood Ratio for Event Reconstruction
+#+title: Forensic Event Reconstruction in Probabilistic-Nondeterministic Systems
 #+options: toc:nil
 
-This repository computes the evidential likelihood ratio of Section 5 of /Forensic
-Event Reconstruction in Probabilistic-Nondeterministic Systems/ (Gruber and Hornung):
-four scheduler-extremal probabilities of a single path event, taken over two
-restricted worlds and assembled outside the model checker (Definition 1). The
-arithmetic is exact, rationals from end to end with no floating point, computed with
-[[https://www.stormchecker.org/][Storm]] through =stormpy=. There are two models: the
-paper's epsilon-program (Listing 1) and a probabilistic ACME printer case study.
+#+html: <a href=""><img alt="Research Project" src="https://img.shields.io/badge/-Research%20Project-informational"/></a>
+#+html: <a href="https://www.python.org/"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10+-brightgreen"/></a>
+#+html: <a href="https://www.stormchecker.org/"><img alt="Storm 1.14.0" src="https://img.shields.io/badge/Dependency-Storm%201.14.0-yellow"/></a>
+#+html: <a href="https://github.com/moves-rwth/stormpy"><img alt="stormpy 1.14.0" src="https://img.shields.io/badge/Dependency-stormpy%201.14.0-yellow"/></a>
+#+html: <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/License-GPL--3.0-blue"/></a>
+#+html: <a href="Dockerfile"><img alt="Dockerized" src="https://img.shields.io/badge/-Dockerized-lightgrey"/></a>
+#+html: <a href="Dockerfile"><img height="24" width="24" src="https://cdn.jsdelivr.net/npm/simple-icons@v7/icons/docker.svg"/></a>
 
-No result is typed in. Every run rebuilds the numbers from the two model files and
-checks them against the recorded output, byte for byte.
+This is the accompanying repository for the article, "A Likelihood
+Ratio for Event Reconstruction." It computes the likelihood ratio in a
+Markov Decision Process (MDP) using four scheduler-extremal
+probabilities queries of a single path event with the probabilistic
+model checker [[https://www.stormchecker.org/][Storm]] through =stormpy=. 
 
-* Reproduce it
+The repository contains two models: the paper's epsilon-program
+(Listing 1), which is crafted in the spirit of the toy examples by
+Gruber et al. (2023), and a probabilistic version of the ACME printer
+investigation (Listing 2) by Gladyshev and Patel (2024).
 
-Run =./reproduce.sh=. It prints the toolchain versions, re-runs every code block in
-both notebooks and diffs the fresh output against what is recorded, and regenerates
-the model-size tables.
+* Reproduction
+
+To reproduce the tables in the paper's appendix run =./reproduce.sh=.
+It reports the toolchain versions, re-runs every code block in both
+notebooks and diffs the fresh output against what is recorded, and
+regenerates the model-size tables.
 
 #+begin_src bash
 # Docker: the base image already carries stormpy 1.14.0, Storm and Spot.
 docker build -t pec .
-docker run --rm pec
+docker run --rm pec            # full reproduction
+docker run --rm pec --smoke    # fast check (toolchain + one query)
 
 # Native (Linux x86_64/aarch64 or macOS aarch64, Python 3.10 or later):
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-./reproduce.sh
+./reproduce.sh                 # or: ./reproduce.sh --smoke
 #+end_src
 
-A good run ends like so:
+A complete run ends like so:
 
 #+begin_example
 == toolchain ==
@@ -46,16 +56,18 @@ wrote build/tables/eps_case_models_table.tex (3 worlds)
 REPRODUCTION OK
 #+end_example
 
-The results are exact rationals under pinned policy iteration, so they come out the
-same on every machine and architecture.
 
-* Layout
+
+* Repository Layout
 
 #+begin_example
 ├── reproduce.sh     one-command reproduction
-├── Dockerfile       FROM movesrwth/stormpy:1.14.0
+├── Dockerfile       Dockerized toolchain based on movesrwth/stormpy:1.14.0
+├── CITATION.cff     how to cite
+├── models.org       overview of the two models with rendered state graphs
 ├── models/          the two PRISM models and their properties, plus the
-│                    hand-authored *.tex fragments (the two listings, the figure)
+│                    hand-authored *.tex fragments (two listings, two figures)
+├── figures/         the state graphs rendered to PNG (shown in models.org)
 ├── computation/     the two org notebooks and scripts/ (run_notebook_code.py, the
 │                    byte-repro gate; calc_lr_interval.py, the LR assembly;
 │                    run_benchmark_on_models.py, the model-size benchmark)
@@ -63,42 +75,48 @@ same on every machine and architecture.
                      notebooks and the model-size tables from the benchmark
 #+end_example
 
-* The two models
+* The models
+See [[file:models.org][models.org]] for both state graphs and a short description of each model.
 
-- *Epsilon-program* (=models/eps.prism=, Listing 1). With the maintenance window off
-  (phi=0) the ratio is the point value 999. Turn it on (phi=1/2) and the four bounds
-  separate into the interval [999/2, 1998], whose two ends land in different bands of
-  the verbal scale. At eps=0 the competing action is refuted and the ratio is
-  +infinity. Walked through in [[file:computation/eps.org][computation/eps.org]].
-- *ACME printer* (=models/acme_case.prism=, scenario in =models/acme-scenario.md=).
-  The evidence is read at acquisition. A found record gives the same ratio 1000 at
-  every housekeeping rate, since that rate cancels between the worlds. An empty slot
-  and the unresolved-dispute row give the absence case and a genuine interval. Walked
-  through in [[file:computation/acme.org][computation/acme.org]].
+- *Epsilon-program* (=models/eps.prism=, Listing 1). One of two candidate actions
+  runs; both leave the main artifact and differ only in how reliably they leave a
+  side trace. With the maintenance window off (phi=0) the ratio is the point value
+  999; turn it on (phi=1/2) and the four bounds separate into the interval
+  [999/2, 1998], whose ends land in different bands of the verbal scale. At eps=0 the
+  competing action is refuted and the ratio is unbounded. Walked through in
+  [[file:computation/eps.org][computation/eps.org]].
+- *ACME printer* (=models/acme_case.prism=, after Gladyshev and Patel, 2004). The
+  directory is read at acquisition. A deletion record in the second entry gives the
+  same ratio 1000 at every housekeeping rate, because that rate cancels between the
+  worlds. An empty entry and the unresolved-dispute row give the absence case and a
+  genuine interval. Walked through in [[file:computation/acme.org][computation/acme.org]].
+
 
 * The notebooks
 
-[[file:computation/eps.org][computation/eps.org]] and
-[[file:computation/acme.org][computation/acme.org]] are literate walkthroughs. Each
-reproduces the paper's numbers from plain =stormpy= queries and imports nothing from
-the rest of the repository, so you can follow the method end to end. Both also
-assemble their four probabilities into the paper's LR table through
-=calc_lr_interval.assemble_lr= (=computation/scripts/calc_lr_interval.py=), the one
-place a division happens.
-[[file:computation/scripts/run_notebook_code.py][run_notebook_code.py]] is the gate
-=reproduce.sh= calls: it tangles every block, runs it, and checks the recorded output
-and every generated table for byte-identical regeneration, without Emacs.
+[[file:computation/eps.org][computation/eps.org]] and [[file:computation/acme.org][computation/acme.org]] are literate walkthroughs
+of how to compute LR in MDPs. Each reproduces the paper's numbers from
+plain =stormpy= queries, so you can follow the method end to end. Both
+assemble their four probabilities into the paper's likelihood-ratio
+table through the function =calc_lr_interval.assemble_lr=
+(=computation/scripts/calc_lr_interval.py=) 
+
+/Note: [[file:computation/scripts/run_notebook_code.py][run_notebook_code.py]] is solely used by =reproduce.sh= to
+tangles the code block, run them, and check the recorded outputs
+(without relying on Emacs' org-babel).
 
 * Paper artifacts
 
-The paper =\input='s these fragments. The hand-authored ones live in =models/=; the
-notebooks and the benchmark write their tables into =build/tables/= on each run.
+The paper =\input='s the following .tex-files. The hand-authored ones
+live in =models/=; the notebooks and the benchmark write their tables
+into =build/tables/= on each run.
 
 | File                         | Paper object                | Where it comes from                                              |
 |------------------------------+-----------------------------+------------------------------------------------------------------|
 | =eps_listing.tex=            | Listing 1 (epsilon-program) | hand-authored, =models/=                                         |
 | =acme_case_listing.tex=      | ACME model listing          | transcribed from =acme_case.prism=, =models/=                    |
 | =acme_mdp.tex=               | ACME state-graph figure     | hand-authored TikZ, =models/=                                    |
+| =eps_mdp.tex=                | epsilon-program state graph | hand-authored TikZ, =models/=                                    |
 | =eps_case_table.tex=         | epsilon-program LR table    | =computation/eps.org= into =build/tables/= (byte-stable)         |
 | =acme_case_table.tex=        | ACME LR table               | =computation/acme.org= into =build/tables/= (byte-stable)        |
 | =acme_case_models_table.tex= | ACME model sizes and build time | =computation/scripts/run_benchmark_on_models.py= into =build/tables/= (wall-clock) |
@@ -109,10 +127,10 @@ notebooks and the benchmark write their tables into =build/tables/= on each run.
 - stormpy 1.14.0, which bundles Storm 1.14.0 with Spot. PyPI wheels cover Linux
   x86_64/aarch64 on Python 3.10 or later; the Docker fallback image is
   =movesrwth/stormpy:1.14.0=.
-- Nothing else beyond the Python standard library.
+- Python standard library on Python >3.10.
 
 * License and citation
 
-GPL-3.0 (see [[file:LICENSE][LICENSE]]), matching the Storm and stormpy toolchain this
-artifact builds on. If you use it, please cite /Forensic Event Reconstruction in
-Probabilistic-Nondeterministic Systems/ (Gruber and Hornung).
+GPL-3.0-or-later (see [[file:LICENSE][LICENSE]]), this matches the Storm and stormpy
+toolchain this artifact builds on. If you use it, please cite the
+accompanying paper; machine-readable metadata is in [[file:CITATION.cff][CITATION.cff]].
