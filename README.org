@@ -9,16 +9,16 @@
 #+html: <a href="Dockerfile"><img alt="Dockerized" src="https://img.shields.io/badge/-Dockerized-lightgrey"/></a>
 #+html: <a href="Dockerfile"><img height="24" width="24" src="https://cdn.jsdelivr.net/npm/simple-icons@v7/icons/docker.svg"/></a>
 
-This is the accompanying repository for the article, "A Likelihood
-Ratio for Event Reconstruction." It computes the likelihood ratio in a
-Markov Decision Process (MDP) using four scheduler-extremal
-probabilities queries of a single path event with the probabilistic
+This is the accompanying repository for the article "Forensic Event
+Reconstruction in Probabilistic-Nondeterministic Systems." It computes
+the likelihood ratio in a Markov Decision Process (MDP) using four
+scheduler-extremal probabilities queries of a single path event with the probabilistic
 model checker [[https://www.stormchecker.org/][Storm]] through =stormpy=. 
 
 The repository contains two models: the paper's epsilon-program
 (Listing 1), which is crafted in the spirit of the toy examples by
 Gruber et al. (2023), and a probabilistic version of the ACME printer
-investigation (Listing 2) by Gladyshev and Patel (2024).
+investigation (Listing 2) by Gladyshev and Patel (2004).
 
 * Reproduction
 
@@ -105,22 +105,28 @@ table through the function =calc_lr_interval.assemble_lr=
 tangles the code block, run them, and check the recorded outputs
 (without relying on Emacs' org-babel).
 
-* Paper artifacts
+* LaTeX artifacts
 
-The paper =\input='s the following .tex-files. The hand-authored ones
-live in =models/=; the notebooks and the benchmark write their tables
-into =build/tables/= on each run.
+Four fragments are hand-authored and live in =models/=:
 
-| File                         | Paper object                | Where it comes from                                              |
-|------------------------------+-----------------------------+------------------------------------------------------------------|
-| =eps_listing.tex=            | Listing 1 (epsilon-program) | hand-authored, =models/=                                         |
-| =acme_case_listing.tex=      | ACME model listing          | transcribed from =acme_case.prism=, =models/=                    |
-| =acme_mdp.tex=               | ACME state-graph figure     | hand-authored TikZ, =models/=                                    |
-| =eps_mdp.tex=                | epsilon-program state graph | hand-authored TikZ, =models/=                                    |
-| =eps_case_table.tex=         | epsilon-program LR table    | =computation/eps.org= into =build/tables/= (byte-stable)         |
-| =acme_case_table.tex=        | ACME LR table               | =computation/acme.org= into =build/tables/= (byte-stable)        |
-| =acme_case_models_table.tex= | ACME model sizes and build time | =computation/scripts/run_benchmark_on_models.py= into =build/tables/= (wall-clock) |
-| =eps_case_models_table.tex=  | epsilon-program model sizes and build time | =computation/scripts/run_benchmark_on_models.py= into =build/tables/= (wall-clock) |
+- =eps_listing.tex=: the epsilon-program listing
+- =acme_case_listing.tex=: the ACME model listing
+- =eps_mdp.tex=: the epsilon-program state graph (TikZ)
+- =acme_mdp.tex=: the ACME state graph (TikZ)
+
+Four tables are generated into =build/tables/= by =./reproduce.sh=:
+
+- =eps_case_table.tex=: epsilon-program likelihood ratios, written by
+  =computation/eps.org= (byte-stable)
+- =acme_case_table.tex=: ACME likelihood ratios, written by
+  =computation/acme.org= (byte-stable)
+- =eps_case_models_table.tex=: epsilon-program model sizes and build
+  times, written by =computation/scripts/run_benchmark_on_models.py=
+- =acme_case_models_table.tex=: ACME model sizes and build times,
+  written by =computation/scripts/run_benchmark_on_models.py=
+
+The two size tables include wall-clock build times, so those columns
+change from run to run.
 
 * Requirements
 

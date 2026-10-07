@@ -757,7 +757,7 @@ HEADER = r"""% build/tables/acme_case_table.tex: generated LaTeX table fragment.
 % Written by the `paper-table` block of computation/acme.org; re-run that block to regenerate
 % this file byte for byte.
 % Each numeric cell (the four boundary probabilities p^min/p^max per world) is a separate
-% scheduler-extremal Storm model-checking result (main.tex Sec.~\ref{sec:pe}). The
+% scheduler-extremal Storm model-checking result (paper Sec.~\ref{sec:pe}). The
 % likelihood-ratio column is not a checker output: it is the cross-world ratio that
 % lr_interval.assemble_lr forms after the four queries, the one division this artifact performs.
 % Body uses the paper preamble's \id macro (same dependency as the GCL listing fragment), base
@@ -839,7 +839,7 @@ d1=2,d2=0,delta=1/1000,q=199/200  obsE1empty_max  Pmax=? [F "obsE1empty"]  =  1/
 % Written by the `paper-table` block of computation/acme.org; re-run that block to regenerate
 % this file byte for byte.
 % Each numeric cell (the four boundary probabilities p^min/p^max per world) is a separate
-% scheduler-extremal Storm model-checking result (main.tex Sec.~\ref{sec:pe}). The
+% scheduler-extremal Storm model-checking result (paper Sec.~\ref{sec:pe}). The
 % likelihood-ratio column is not a checker output: it is the cross-world ratio that
 % lr_interval.assemble_lr forms after the four queries, the one division this artifact performs.
 % Body uses the paper preamble's \id macro (same dependency as the GCL listing fragment), base

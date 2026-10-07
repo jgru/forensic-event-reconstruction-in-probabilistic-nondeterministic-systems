@@ -2,13 +2,9 @@
 // probabilistic-nondeterministic MDP with the Sec. 4.1 action annotation and the Sec. 5.1
 // world-restriction selector, generalized from models/eps.prism to two decision states.
 //
-// The setting lives in models/acme-scenario.md. This header cites that file by section instead
-// of restating the device semantics, the noise mechanisms, or the dispute readings. See
-// acme-scenario.md Sec. 1 (device), Sec. 3 (allocation race delta, placement-only), Sec. 4
-// (housekeeping survival q), Sec. 5 (dispute 1, submit_A vs skip_A), Sec. 6 (dispute 2), Sec. 7
-// (the stage ladder this file mirrors exactly). One caveat: acme-scenario.md still narrates the
-// superseded regime-as-scheduler design (quiet/active chosen nondeterministically), and its
-// rewrite is still to come. This file is authoritative for the current design until then.
+// The setting (device semantics, the allocation race delta, housekeeping survival q, the two
+// disputes and the stage ladder) is described in models.org and walked through in
+// computation/acme.org. This file is the authoritative encoding.
 //
 // Housekeeping is a framework parameter. An earlier design let the scheduler pick the
 // housekeeping regime (quiet qhi=199/200 vs active qlo=1/200) independently in each restricted
@@ -29,12 +25,12 @@
 // housekeeping) and 1/200 (aggressive), the two calibrated rates of the old regime design, now
 // analysis inputs rather than scheduler branches.
 //
-// Variables (acme-scenario.md Sec. 7, minus the retired regime): e1, e2 range over the
+// Variables: e1, e2 range over the
 // entry-value vocabulary EMPTY/JOB_A/JOB_B/DEL_A/DEL_B; st is the stage counter (now [0..7]);
 // act is the Sec. 4.1 action annotation, 0 = bot initially, and every probabilistic branch of
 // every command assigns it (annotation-totality).
 //
-// World-restriction selectors (main.tex Sec. 5.1, `sec:pe`; acme-scenario.md Sec. 5/6):
+// World-restriction selectors (paper Sec. 5.1, `sec:pe`):
 //   d1 = 0 : free, with both subA and skipA enabled at the dispute-1 decision state (st=0)
 //   d1 = 1 : the submit_A world (target world for row E); skipA deleted via `d1!=1` guard
 //   d1 = 2 : the skip_A world (competing world for row E); subA deleted via `d1!=2` guard
@@ -56,7 +52,7 @@
 //       `printA`'s guard and `d2!=1` only on `cancelA`'s guard, touching nothing at decision
 //       state 2 (st=2) but those two commands. `iota`, `subB1`, `subB2`, `printB1`, `printB2`,
 //       `noPend`, `housekeep` carry no `d1`/`d2` conjunct at all.
-//   (b) Single-choice facts of Prop. 1 (main.tex Sec. 5.4, `prop:grounding`): `subA`/`skipA`
+//   (b) Single-choice facts of Prop. 1 (paper Sec. 5.4, `prop:grounding`): `subA`/`skipA`
 //       are the only actions enabled at st=0 and are mutually exclusive there (each consumes
 //       the decision by moving to st=1); `printA`/`cancelA` are the only actions enabled at
 //       st=2 when `e1=JOB_A` and are mutually exclusive there (each consumes the decision by
@@ -66,8 +62,8 @@
 //       comparison is only meaningful because each decision state has exactly the two candidates
 //       named here contesting it.
 //   (c) `iota` is the explicit idle action on the absorbing acquisition stage (st=7), which is
-//       why no state deadlocks in any of the nine (d1,d2) worlds. This is checked across all
-//       eighteen (world, delta) combinations.
+//       why no state deadlocks in any of the nine (d1,d2) worlds. The notebook asserts this on
+//       every build it runs.
 //
 // Outcome-closedness: the obsE2only/obsE2empty/obsE1empty facets read the directory at the absorbing acquisition
 // stage, which is well-formed only if that stage is reached with probability 1 under every
@@ -76,18 +72,16 @@
 // obsE2only/obsE2empty/obsE1empty facet's own st=7 conjunct is reached almost surely.
 //
 // Action-annotation totality: each command's successor state carries exactly that command's
-// declared act constant, checked per transition via Storm's choice_labeling. That is stronger
-// than merely carrying some non-bot value, which a command that forgot its own `act'` assignment
-// could still do by inheriting its predecessor's non-bot value. Note that `printB1`
-// labels two distinct commands (the st=2 form printing Bob's first job when it landed in e1, and
-// the st=3 form printing it when it landed in e2). Both carry the same PRINT_B1 constant because
-// it is the same conceded device event either way, so it needs no special case in the
-// ACTION_TO_ACT_CONST mapping, which is keyed by label.
+// declared act constant, not merely some non-bot value (which a command that forgot its own
+// `act'` assignment could still do by inheriting its predecessor's). Note that `printB1` labels
+// two distinct commands (the st=2 form printing Bob's first job when it landed in e1, and the
+// st=3 form printing it when it landed in e2). Both carry the same PRINT_B1 constant because it
+// is the same conceded device event either way.
 //
-// No facet holds at the source state: checked across all eighteen (world, delta) combinations,
-// over all five facets (obsE, obsEp, obsE2only, obsE2empty, obsE1empty).
+// No facet holds at the source state: every entry starts EMPTY and st=0, so none of the five
+// facets (obsE, obsEp, obsE2only, obsE2empty, obsE1empty) is satisfied there.
 //
-// Three directory invariants (acme-scenario.md Sec. 7, renumbered for the seven-stage ladder):
+// Three directory invariants of the seven-stage ladder:
 //   (I1) Every reachable state with st=5 has exactly one of e1,e2 equal to JOB_B and neither
 //        equal to JOB_A. That is what makes the two `printB2` commands guard-disjoint and total.
 //   (I2) No reachable state with st>=6 holds an active job (JOB_A or JOB_B) in either entry.
@@ -99,7 +93,7 @@
 //        (and Storm's builder never merges its two branches into one edge).
 //
 // Structural note: with d1, d2 fixed and q, delta instantiated, the d2-fixed restricted worlds
-// and the skip_A world do collapse to DTMCs on their reachable parts, so the Sec. 5.3 DTMC
+// and the skip_A world do collapse to DTMCs on their reachable parts, so the paper's DTMC
 // point-value clause applies to them directly. Only the (d1=1, d2=0) world keeps nondeterminism:
 // the nested dispute-2 choice, genuine in-episode uncertainty (the case leaves Alice's second
 // action unresolved). The e2 facets (obsE, obsE2only, obsE2empty) are invariant under that choice, because
@@ -126,17 +120,16 @@
 // only at their decision state. The choice-count comparison would report a mismatch at any other
 // valuation if a candidate action ever leaked outside its decision state.
 //
-// Deterministic prefix: in the d1=1 world, every transition from the source state
-// (acme-scenario.md Sec. 2) up to the dispute-2 decision state (st=2) is forced. Dispute 1 is
+// Deterministic prefix: in the d1=1 world, every transition from the source state (the empty
+// directory at st=0) up to the dispute-2 decision state (st=2) is forced. Dispute 1 is
 // resolved by the world restriction itself (only subA enabled) and `subB1` is a single-branch
 // (probability 1) command, so a value read at the initial state equals the value read at the
-// source state, which is what main.tex Sec. 5's "read from s" clause requires. The PRISM
-// `filter(min, Pmin=? [F "obsEp"], st=2)` property that would state this directly does not
-// survive stormpy.parse_properties_for_prism_program (the aggregation/state-restriction clause
-// is silently discarded), so the witness is realized by hand: locate the unique post-prefix
-// state and read Pmin=?[F "obsEp"] there directly, without restricting to initial states.
+// source state, which is what the paper's "read from s" clause (Sec. 5) requires. Note that a
+// PRISM `filter(min, Pmin=? [F "obsEp"], st=2)` property would not state this through stormpy:
+// stormpy.parse_properties_for_prism_program silently discards the aggregation/state-restriction
+// clause.
 //
-// Observation-facet independence (main.tex Sec. 4.1 closing remark + Sec. 5.2): all five labels
+// Observation-facet independence (paper Sec. 4.1 closing remark + Sec. 5.2): all five labels
 // "obsE", "obsEp", "obsE2only", "obsE2empty" and "obsE1empty" range over directory variables only (and, for the
 // at-acquisition facets, the ordinary stage-counter variable st), and mention no `act` atom.
 // Which action occurred is exactly what is to be inferred, so no evidence facet may ever inspect
@@ -146,7 +139,8 @@
 mdp
 
 // Undefined constants, instantiated per world/parameter at build time via
-// SymbolicModelDescription(...).parse_constant_definitions (see compute_lr.py).
+// SymbolicModelDescription(...).parse_constant_definitions (see the notebooks'
+// plain-storm-helper block).
 const int d1;       // 0 = free, 1 = submit_A world, 2 = skip_A world (dispute 1)
 const int d2;       // 0 = free, 1 = print_A world, 2 = cancel_A world (dispute 2, nested in d1=1)
 const double delta; // allocation race rate (placement, not existence), instantiated as an exact
@@ -157,7 +151,7 @@ const double q;     // housekeeping survival over the episode: unknown standing 
                     // found-record facets, (0,1) for the absence facets (header note above).
                     // Illustrative points: 199/200 (lazy), 1/200 (aggressive).
 
-// Directory entry values (acme-scenario.md Sec. 7).
+// Directory entry values.
 const int EMPTY = 0;
 const int JOB_A = 1;
 const int JOB_B = 2;
@@ -182,10 +176,10 @@ module acme
 
   e1  : [0..4] init EMPTY; // directory entry 1
   e2  : [0..4] init EMPTY; // directory entry 2
-  st  : [0..7] init 0;     // stage counter (acme-scenario.md Sec. 7, seven stages)
+  st  : [0..7] init 0;     // stage counter (seven stages)
   act : [0..11] init 0;    // action annotation; 0 = bot (no action yet)
 
-  // st=0: decision state 1 (dispute 1, acme-scenario.md Sec. 5). Only these two commands carry
+  // st=0: decision state 1 (dispute 1). Only these two commands carry
   // a d1 conjunct anywhere in this file. skipA is a pure no-op on the directory: Alice simply
   // never submits.
   [subA]  st=0 & d1!=2 -> (e1'=JOB_A) & (st'=1) & (act'=SUB_A);
@@ -197,7 +191,7 @@ module acme
   [subB1] st=1 & e1=JOB_A -> (e2'=JOB_B) & (st'=2) & (act'=SUB_B1);
   [subB1] st=1 & e1=EMPTY -> (e1'=JOB_B) & (st'=2) & (act'=SUB_B1);
 
-  // st=2: decision state 2 (dispute 2, acme-scenario.md Sec. 6, nested in the d1=1 world), plus
+  // st=2: decision state 2 (dispute 2, nested in the d1=1 world), plus
   // the deterministic print of Bob's own first job when it landed in e1 (skip_A world). Only
   // these two commands carry a d2 conjunct.
   [printA]  st=2 & e1=JOB_A & d2!=2 -> (e1'=DEL_A) & (st'=3) & (act'=PRINT_A);
@@ -209,7 +203,7 @@ module acme
   [printB1] st=3 & e2=JOB_B -> (e2'=DEL_B) & (st'=4) & (act'=PRINT_B1);
   [noPend]  st=3 & e2=EMPTY ->               (st'=4) & (act'=NO_PEND);
 
-  // st=4: Bob's second submission, the whole placement race (acme-scenario.md Sec. 3). No guard
+  // st=4: Bob's second submission, the whole placement race. No guard
   // beyond st=4: it fires identically regardless of world or dispute-2 outcome, and both
   // branches print (delta decides where, never whether). With probability 1-delta the allocator
   // correctly reuses the first now-unallocated entry (e1, rule (a): a deletion record or an
@@ -248,7 +242,7 @@ endmodule
 // fall-through branch has weight exactly zero and is dropped as an edge entirely. Bob's second
 // job still prints with certainty at delta=0 in every world, because it simply always lands via
 // the reuse branch instead of ever falling through, so this shrinkage is a state-count
-// bookkeeping fact, never a dropped print (acme-scenario.md Sec. 3). The same convention applies
+// bookkeeping fact, never a dropped print. The same convention applies
 // to q: at q=1 the (1-q) reclaim branch would drop and at q=0 the survive branch would, but both
 // values lie outside the parameter bracket (header note above), and for every q in (0,1) both
 // branch weights are nonzero, so the counts below are q-invariant over the whole bracket. They
@@ -280,27 +274,27 @@ label "skipA" = act=SKIP_A;
 label "printA" = act=PRINT_A;
 label "cancelA" = act=CANCEL_A;
 
-// Observation facet (acme-scenario.md Sec. 8): ranges over e2 only, never act. Ever-holds
+// Observation facet obsE: ranges over e2 only, never act. Ever-holds
 // reading; under the outcome semantics a computational device behind the cancellation-lemma
 // cross-check (header note above), and row E's own evidence event.
 label "obsE" = e2=DEL_B;
 
-// Observation facet E' (acme-scenario.md Sec. 8): entry e1 holds a deletion record owned by
+// Observation facet E' (obsEp): entry e1 holds a deletion record owned by
 // Alice. Ranges over e1 only, never act, so which action occurred at the
 // dispute-2 decision state (printA vs cancelA) stays exactly what is to be inferred.
 label "obsEp" = e1=DEL_A;
 
-// Observation facet obsE2only (acme-scenario.md Sec. 8): entry e2 holds a deletion record owned by
+// Observation facet obsE2only: entry e2 holds a deletion record owned by
 // Bob and the episode has reached the absorbing acquisition stage. This is row E's evidence read
-// at acquisition instead of ever-holds. st is an ordinary model variable of Sec. 7, never the
+// at acquisition instead of ever-holds. st is an ordinary model variable, never the
 // action annotation; the conjunct fixes when the evidence is read, not what it says. A label
 // adds no states, so it changes none of the state counts above.
 label "obsE2only" = e2=DEL_B & st=7;
 
-// Observation facet obsE2empty (acme-scenario.md Sec. 8): entry e2 is EMPTY and the episode has
+// Observation facet obsE2empty: entry e2 is EMPTY and the episode has
 // reached the absorbing acquisition stage. This is the absence counterfactual for row E's
 // evidence, read at acquisition. Ranges over e2 and the ordinary stage counter st, never act.
-// The st=7 conjunct is the vacuity fix: every entry starts EMPTY (Sec. 2/rule 5), so the bare
+// The st=7 conjunct is the vacuity fix: every entry starts EMPTY (device rule 5), so the bare
 // ever-holds reading F(e2=EMPTY) is vacuously 1 in every world and carries no evidential
 // content; only the at-acquisition conjunct makes this facet meaningful. A label adds no states,
 // so it changes none of the state counts above.

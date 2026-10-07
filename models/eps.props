@@ -1,7 +1,7 @@
 // eps.props: named properties for the epsilon-program, selected by name and never by index,
-// reused identically in both restricted worlds (main.tex Sec. 5.2).
+// reused identically in both restricted worlds (paper Sec. 5.2).
 //
-// F "obsC" is the observation event e of Def. 1 (main.tex Sec. 5.3) under the outcome
+// F "obsC" is the observation event e of Def. 1 (paper Sec. 5.3) under the outcome
 // reading: the side trace c=1 is present at the acquired state (the label carries the d=1
 // acquisition conjunct, which is encoding bookkeeping, not evidence). obsC_min/obsC_max are
 // the two scheduler-extremal queries (Pmin/Pmax) run against whichever world (w=1 or w=2) has

@@ -1,8 +1,8 @@
 // acme_case.props: named properties for the ACME model's observation facets, selected by name
 // and never by index, following eps.props's pattern.
 //
-// F "obsE" is the observation event e = F E from Def. 1 (main.tex Sec. 5.3): entry e2 eventually
-// holds a deletion record owned by Bob (models/acme-scenario.md Sec. 8). obsE_min/obsE_max are
+// F "obsE" is the observation event e = F E from Def. 1 (paper Sec. 5.3): entry e2 eventually
+// holds a deletion record owned by Bob. obsE_min/obsE_max are
 // the two scheduler-extremal queries (Pmin/Pmax) run against whichever (d1,d2) world has been
 // instantiated. The same property text serves every world, so the observation is the same in every
 // world by construction, not just by promise.
@@ -65,7 +65,6 @@
 // stormpy.parse_properties_for_prism_program would silently answer the unfiltered query instead
 // of the deterministic-prefix-restricted one its text promises. The witness this line documents,
 // Pmin=?/Pmax=? [F "obsEp"] restricted to paths whose state at the end of the deterministic
-// prefix satisfies st=2 (the dispute-2 decision state is st=2), is instead realized by hand in
-// models/validate_acme.py, which walks the model's own transition matrix rather than trusting the
-// binding to honor this clause.
+// prefix satisfies st=2 (the dispute-2 decision state is st=2), is not run by this artifact;
+// the deterministic-prefix argument is given in prose in acme_case.prism's header.
 // "obsEp_witness": filter(forall, Pmax=? [F "obsEp"], st=2);

@@ -1,4 +1,4 @@
-# Reproduction image for the Section 5 evidential-likelihood-ratio artifact.
+# Reproduction image for the evidential-likelihood-ratio artifact.
 # The base image already ships stormpy 1.14.0 (bundling Storm 1.14.0 + Spot),
 # so nothing is compiled here.
 #

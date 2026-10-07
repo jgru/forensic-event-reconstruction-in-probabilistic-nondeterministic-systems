@@ -30,13 +30,13 @@
 // is load-bearing here: a bare a=1 guard would let a scheduler idle forever at the open window
 // and break almost-sure absorption.
 //
-// Action annotation (main.tex Sec. 4.1, "Edge encoding"): every command also updates `act`
+// Action annotation (paper Sec. 4.1, "Edge encoding"): every command also updates `act`
 // to the action just taken, so states satisfy exactly the atom of their incoming action. The
 // initial state, holding bot (act=0), satisfies none. `act` ranges over
 // {0=bot, SIG1, SIG2, MU, SKIP_MU, IOTA} and every probabilistic branch of every command
 // assigns it.
 //
-// World-restriction selector (main.tex Sec. 5.1, `sec:pe`, restriction): the undefined
+// World-restriction selector (paper Sec. 5.1, `sec:pe`, restriction): the undefined
 // constant `w` selects which world is built from this one source.
 //   w = 0 : the free/unrestricted world, with both sig1 and sig2 enabled at a=0
 //   w = 1 : the sig1-world (target world AI); sig2 is deleted via the `w!=1` guard
@@ -47,14 +47,14 @@
 //       only on the `sig2` command's guard, so instantiating `w` deletes exactly the
 //       competing candidate action at the single decision state (a=0) and touches no other
 //       command. `mu`, `skipMu` and `iota` carry no `w` conjunct at all.
-//   (b) Single-choice facts of Prop. 1 (main.tex Sec. 5.4, `prop:grounding`): `sig1` and
+//   (b) Single-choice facts of Prop. 1 (paper Sec. 5.4, `prop:grounding`): `sig1` and
 //       `sig2` are the only actions enabled at a=0, and they are mutually exclusive there
 //       because each consumes the pending action by setting a'=1. No third action is enabled
 //       at that state (`mu`/`skipMu` are guarded by a=1 & d=0, `iota` by a=1 & d=1, both
 //       disjoint from a=0). The restricted worlds are no longer DTMCs: the mu/skipMu window
 //       is a genuine non-candidate choice in every world. In place of the old DTMC-collapse
 //       claim there is a facet-invariance special case. At phi=0 the window is irrelevant to
-//       every facet, so Pmin = Pmax even though two choices remain (main.tex "Point Values as
+//       every facet, so Pmin = Pmax even though two choices remain (paper, "Point Values as
 //       the Special Case", generalized). At phi>0 the invariance breaks by design, and that
 //       spread is Example 2's interval.
 //   (c) `iota` is the explicit idle action on the absorbing acquired stage (a=1 & d=1), which
@@ -77,7 +77,7 @@
 // variables: two deliberately distinct edges, equal in measure over every facet (the phi=0
 // invariance above).
 //
-// Observation-facet independence (main.tex Sec. 4.1 closing remark + Sec. 5.2): all the
+// Observation-facet independence (paper Sec. 4.1 closing remark + Sec. 5.2): all the
 // labels below range over the model variables {c, a, d} only and mention no action atom.
 // Which action occurred is exactly what is to be inferred, so no evidence facet may ever
 // inspect `act`.
@@ -85,7 +85,8 @@
 mdp
 
 // Undefined constants, instantiated per world/parameter at build time via
-// SymbolicModelDescription(...).parse_constant_definitions (see compute_lr.py).
+// SymbolicModelDescription(...).parse_constant_definitions (see the notebooks'
+// plain-storm-helper block).
 const int w;        // 0 = free, 1 = sig1-world, 2 = sig2-world
 const double eps;   // epsilon, instantiated as an exact rational string
 const double phi;   // maintenance-window erase rate, instantiated as an exact rational
@@ -135,7 +136,7 @@ module eps
 endmodule
 
 // Action-annotation labels: all five actions get a label; act=0 (bot) gets none, matching
-// main.tex Sec. 4.1's "the initial state ... satisfies none".
+// paper Sec. 4.1's "the initial state ... satisfies none".
 label "sig1" = act=SIG1;
 label "sig2" = act=SIG2;
 label "mu" = act=MU;

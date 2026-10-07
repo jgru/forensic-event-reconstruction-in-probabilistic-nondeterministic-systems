@@ -475,7 +475,7 @@ HEADER = r"""% build/tables/eps_case_table.tex: generated LaTeX table fragment. 
 % Written by the `paper-table` block of computation/eps.org; re-run that block to regenerate
 % this file byte for byte.
 % Each numeric cell (the four boundary probabilities p^min/p^max per world) is a separate
-% scheduler-extremal Storm model-checking result (main.tex Sec.~\ref{sec:pe}). The
+% scheduler-extremal Storm model-checking result (paper Sec.~\ref{sec:pe}). The
 % likelihood-ratio column is not a checker output: it is the cross-world ratio that
 % lr_interval.assemble_lr forms after the four queries, the one division this artifact performs.
 % Body uses base LaTeX and booktabs (add \usepackage{booktabs} to the preamble): \toprule/
@@ -546,7 +546,7 @@ w=2,eps=0,phi=0  obsC_max  Pmax=? [F "obsC"]  =  0
 % Written by the `paper-table` block of computation/eps.org; re-run that block to regenerate
 % this file byte for byte.
 % Each numeric cell (the four boundary probabilities p^min/p^max per world) is a separate
-% scheduler-extremal Storm model-checking result (main.tex Sec.~\ref{sec:pe}). The
+% scheduler-extremal Storm model-checking result (paper Sec.~\ref{sec:pe}). The
 % likelihood-ratio column is not a checker output: it is the cross-world ratio that
 % lr_interval.assemble_lr forms after the four queries, the one division this artifact performs.
 % Body uses base LaTeX and booktabs (add \usepackage{booktabs} to the preamble): \toprule/

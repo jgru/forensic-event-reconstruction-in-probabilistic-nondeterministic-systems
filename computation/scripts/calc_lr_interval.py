@@ -1,5 +1,6 @@
 """
-The Section 5 assembly ("A Likelihood Ratio for Event Reconstruction"): one
+The likelihood-ratio assembly ("Forensic Event Reconstruction in
+Probabilistic-Nondeterministic Systems", Section 5): one
 total function that turns the four scheduler-extremal probabilities of Def. 1
 into the evidential likelihood-ratio interval, its Section 5.4 boundary-case
 tag, the Proposition 1 boolean-SE tag, and an ENFSI verbal band for each
