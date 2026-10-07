@@ -5,12 +5,15 @@ Each notebook is a set of named `#+begin_src sh` blocks whose `<<'PY' ... PY`
 heredoc holds the actual Python, plus a `<<plain-storm-helper>>` noweb helper.
 This script tangles every runnable block: it extracts the Python, expands the
 noweb reference, runs it with this interpreter, and diffs the fresh stdout
-against the block's recorded `#+RESULTS:` byte for byte. It also re-checks that
-any LaTeX fragment a block writes (for example ../build/tables/acme_case_table.tex)
-comes out byte-identical after regeneration.
+against the block's recorded `#+RESULTS:` byte for byte. It also checks every
+LaTeX table a block writes (for example ../build/tables/acme_case_table.tex): the
+file is deleted before the run, so a stale copy from an earlier run cannot pass,
+and afterwards it must exist and equal, byte for byte, the fragment recorded at
+the end of that block's `#+RESULTS:` (each table block prints the fragment it
+writes). The committed notebook is therefore the reference for the tables too.
 
-    python3 scripts/run_notebook_code.py               # tangle in memory, run, diff
-    python3 scripts/run_notebook_code.py --tangle DIR   # also write the tangled .py files
+    python3 computation/scripts/run_notebook_code.py               # tangle in memory, run, diff
+    python3 computation/scripts/run_notebook_code.py --tangle DIR   # also write the tangled .py files
                                                         # under DIR/<notebook>/<block>.py and
                                                         # run those (inspectable reproduction)
 
@@ -50,7 +53,7 @@ def recorded_results(text, name):
         return None
     body = m.group(1)
     if body.startswith("#+begin_example"):
-        return body[len("#+begin_example\n"):-len("#+end_example\n")]
+        return body[len("#+begin_example\n"):-len("#+end_example")]
     out = []
     for line in body.split("\n"):
         if line.startswith(": "):
@@ -70,10 +73,10 @@ def tangle(body, helper_body):
     return inner.replace("<<" + HELPER + ">>", helper_body.rstrip("\n"))
 
 
-def generated_tex(notebook_text):
-    """Paths (relative to the notebook dir) a notebook writes, if any.
-    The tables land under ../build/tables/; this matches any ../*.tex a block opens."""
-    return sorted(set(re.findall(r'open\(\s*"(\.\./[^"]+\.tex)"', notebook_text)))
+def generated_tex(block_body):
+    """Paths (relative to the notebook dir) of the LaTeX tables a block writes, if any.
+    The tables land under ../build/tables/; this matches any ../*.tex the block opens."""
+    return sorted(set(re.findall(r'open\(\s*"(\.\./[^"]+\.tex)"', block_body)))
 
 
 def run_block(src, tangle_path):
@@ -95,6 +98,7 @@ def main():
         tangle_dir = Path(sys.argv[i + 1]).resolve()
 
     total = 0
+    tables = 0
     failures = []
     for nb in NOTEBOOKS:
         text = (HERE / nb).read_text()
@@ -104,9 +108,10 @@ def main():
             failures.append(f"{nb}: missing noweb helper block '{HELPER}'")
             continue
 
-        # snapshot any generated .tex so we can confirm byte-stable regeneration
-        gen = {p: (HERE / p).read_bytes() for p in generated_tex(text)
-               if (HERE / p).exists()}
+        # remove every table a block writes, so only this run's output can be checked
+        for body in blocks.values():
+            for p in generated_tex(body):
+                (HERE / p).unlink(missing_ok=True)
 
         for name, body in blocks.items():
             if name == HELPER:
@@ -126,18 +131,24 @@ def main():
                     f"{nb} [{name}]: results differ.\n"
                     f"--- recorded ---\n{want}\n--- fresh ---\n{proc.stdout}"
                 )
-
-        for p, before in gen.items():
-            after = (HERE / p).read_bytes()
-            if after != before:
-                failures.append(f"{nb}: regenerated {p} is NOT byte-identical")
+            # each written table must be the fragment recorded in this block's results
+            for p in generated_tex(body):
+                if not (HERE / p).exists():
+                    failures.append(f"{nb} [{name}]: did not write {p}")
+                    continue
+                written = (HERE / p).read_text()
+                if not written or not want.endswith(written):
+                    failures.append(
+                        f"{nb} [{name}]: {p} is NOT byte-identical to the recorded fragment")
+                else:
+                    tables += 1
 
     if failures:
         print("NOTEBOOK GATE FAILED:\n")
         print("\n\n".join(failures[:5]))
         sys.exit(1)
     where = f" (tangled to {tangle_dir})" if tangle_dir else ""
-    print(f"notebooks: {total}/{total} byte-identical{where}")
+    print(f"notebooks: {total}/{total} byte-identical, {tables} tables match the recorded fragments{where}")
 
 
 if __name__ == "__main__":

@@ -6,34 +6,31 @@
 // disputes and the stage ladder) is described in models.org and walked through in
 // computation/acme.org. This file is the authoritative encoding.
 //
-// Housekeeping is a framework parameter. An earlier design let the scheduler pick the
-// housekeeping regime (quiet qhi=199/200 vs active qlo=1/200) independently in each restricted
-// world. That encoding is unfaithful to the case. The regime is a standing configuration of the
-// one physical spooler, fixed before the episode and identical under both hypotheses: an unknown
-// element of the framework of circumstances, not a choice made during the episode. With the
-// scheduler resolving it, Def. 1's cross-world assembly could pair one regime in the numerator
-// world with the other in the denominator world, giving interval endpoints no coherent state of
-// affairs attains. So the regime choice leaves the model: survival is now the undefined shared
-// constant `q`, instantiated per analysis like `delta`, and the cross-regime interval is
-// inexpressible rather than merely avoided. What stays scheduler-resolved is only genuine
-// in-episode uncertainty (the nested dispute-2 choice, in the d1=1,d2=0 world).
+// Housekeeping is a framework parameter, not a scheduler choice. The housekeeping
+// configuration is a standing property of the one physical spooler, fixed before the episode
+// and identical under both hypotheses: an unknown element of the framework of circumstances,
+// not a choice made during the episode. Were the scheduler to resolve it, Def. 1's cross-world
+// assembly could pair one configuration in the numerator world with another in the denominator
+// world, giving interval endpoints no coherent state of affairs attains. Survival is therefore
+// the undefined shared constant `q`, instantiated per analysis like `delta`. What stays
+// scheduler-resolved is only genuine in-episode uncertainty (the nested dispute-2 choice, in the
+// d1=1,d2=0 world).
 //
 // Parameter domain: q=0 makes the observed record unreachable in both worlds and is excluded by
 // Sec. 5's well-formedness precondition (E reachable); q=1 zeroes the absence facets'
 // denominators (obsE1empty's D = 1-q) and is excluded wherever an absence facet is queried. Bracket:
 // (0,1] for the found-record facets, (0,1) for obsE1empty/obsE2empty. Illustrative points are 199/200 (lazy
-// housekeeping) and 1/200 (aggressive), the two calibrated rates of the old regime design, now
-// analysis inputs rather than scheduler branches.
+// housekeeping) and 1/200 (aggressive).
 //
 // Variables: e1, e2 range over the
-// entry-value vocabulary EMPTY/JOB_A/JOB_B/DEL_A/DEL_B; st is the stage counter (now [0..7]);
+// entry-value vocabulary EMPTY/JOB_A/JOB_B/DEL_A/DEL_B; st is the stage counter, [0..7];
 // act is the Sec. 4.1 action annotation, 0 = bot initially, and every probabilistic branch of
 // every command assigns it (annotation-totality).
 //
 // World-restriction selectors (paper Sec. 5.1, `sec:pe`):
 //   d1 = 0 : free, with both subA and skipA enabled at the dispute-1 decision state (st=0)
-//   d1 = 1 : the submit_A world (target world for row E); skipA deleted via `d1!=1` guard
-//   d1 = 2 : the skip_A world (competing world for row E); subA deleted via `d1!=2` guard
+//   d1 = 1 : the submit_A world (the target world); skipA deleted via `d1!=1` guard
+//   d1 = 2 : the skip_A world (the competing world); subA deleted via `d1!=2` guard
 //   d2 = 0 : free, with both printA and cancelA enabled at the dispute-2 decision state (st=2),
 //            meaningful only inside the d1=1 world (printA/cancelA are guarded by e1=JOB_A)
 //   d2 = 1 : the print_A world; cancelA deleted via `d2!=1` guard
@@ -78,10 +75,10 @@
 // st=3 form printing it when it landed in e2). Both carry the same PRINT_B1 constant because it
 // is the same conceded device event either way.
 //
-// No facet holds at the source state: every entry starts EMPTY and st=0, so none of the five
-// facets (obsE, obsEp, obsE2only, obsE2empty, obsE1empty) is satisfied there.
+// No facet holds at the source state: every entry starts EMPTY and st=0, so none of the four
+// label facets (obsE, obsE2only, obsE2empty, obsE1empty) is satisfied there.
 //
-// Three directory invariants of the seven-stage ladder:
+// Three directory invariants of the stage ladder (st=0..7):
 //   (I1) Every reachable state with st=5 has exactly one of e1,e2 equal to JOB_B and neither
 //        equal to JOB_A. That is what makes the two `printB2` commands guard-disjoint and total.
 //   (I2) No reachable state with st>=6 holds an active job (JOB_A or JOB_B) in either entry.
@@ -124,13 +121,10 @@
 // directory at st=0) up to the dispute-2 decision state (st=2) is forced. Dispute 1 is
 // resolved by the world restriction itself (only subA enabled) and `subB1` is a single-branch
 // (probability 1) command, so a value read at the initial state equals the value read at the
-// source state, which is what the paper's "read from s" clause (Sec. 5) requires. Note that a
-// PRISM `filter(min, Pmin=? [F "obsEp"], st=2)` property would not state this through stormpy:
-// stormpy.parse_properties_for_prism_program silently discards the aggregation/state-restriction
-// clause.
+// source state, which is what the paper's "read from s" clause (Sec. 5) requires.
 //
-// Observation-facet independence (paper Sec. 4.1 closing remark + Sec. 5.2): all five labels
-// "obsE", "obsEp", "obsE2only", "obsE2empty" and "obsE1empty" range over directory variables only (and, for the
+// Observation-facet independence (paper Sec. 4.1 closing remark + Sec. 5.2): all four labels
+// "obsE", "obsE2only", "obsE2empty" and "obsE1empty" range over directory variables only (and, for the
 // at-acquisition facets, the ordinary stage-counter variable st), and mention no `act` atom.
 // Which action occurred is exactly what is to be inferred, so no evidence facet may ever inspect
 // it. The st=7 conjuncts fix when the evidence is read (at acquisition, the absorbing stage),
@@ -176,7 +170,7 @@ module acme
 
   e1  : [0..4] init EMPTY; // directory entry 1
   e2  : [0..4] init EMPTY; // directory entry 2
-  st  : [0..7] init 0;     // stage counter (seven stages)
+  st  : [0..7] init 0;     // stage counter, stages 0..7
   act : [0..11] init 0;    // action annotation; 0 = bot (no action yet)
 
   // st=0: decision state 1 (dispute 1). Only these two commands carry
@@ -276,24 +270,19 @@ label "cancelA" = act=CANCEL_A;
 
 // Observation facet obsE: ranges over e2 only, never act. Ever-holds
 // reading; under the outcome semantics a computational device behind the cancellation-lemma
-// cross-check (header note above), and row E's own evidence event.
+// cross-check (header note above).
 label "obsE" = e2=DEL_B;
 
-// Observation facet E' (obsEp): entry e1 holds a deletion record owned by
-// Alice. Ranges over e1 only, never act, so which action occurred at the
-// dispute-2 decision state (printA vs cancelA) stays exactly what is to be inferred.
-label "obsEp" = e1=DEL_A;
-
 // Observation facet obsE2only: entry e2 holds a deletion record owned by
-// Bob and the episode has reached the absorbing acquisition stage. This is row E's evidence read
-// at acquisition instead of ever-holds. st is an ordinary model variable, never the
+// Bob and the episode has reached the absorbing acquisition stage. This is the found-record evidence
+// (e2 = del_B) read at acquisition instead of ever-holds. st is an ordinary model variable, never the
 // action annotation; the conjunct fixes when the evidence is read, not what it says. A label
 // adds no states, so it changes none of the state counts above.
 label "obsE2only" = e2=DEL_B & st=7;
 
 // Observation facet obsE2empty: entry e2 is EMPTY and the episode has
-// reached the absorbing acquisition stage. This is the absence counterfactual for row E's
-// evidence, read at acquisition. Ranges over e2 and the ordinary stage counter st, never act.
+// reached the absorbing acquisition stage. This is the absence counterpart of the
+// found-record evidence, read at acquisition. Ranges over e2 and the ordinary stage counter st, never act.
 // The st=7 conjunct is the vacuity fix: every entry starts EMPTY (device rule 5), so the bare
 // ever-holds reading F(e2=EMPTY) is vacuously 1 in every world and carries no evidential
 // content; only the at-acquisition conjunct makes this facet meaningful. A label adds no states,
@@ -303,7 +292,7 @@ label "obsE2empty" = e2=EMPTY & st=7;
 // Observation facet obsE1empty: entry e1 is EMPTY at the absorbing acquisition stage, the e1-absence
 // facet. Ranges over e1 and the ordinary stage counter st only, never act. Unlike the e2 facets,
 // obsE1empty is not invariant under the nested dispute-2 choice (printA/cancelA write e1), so with d2
-// free its min/max genuinely differ. This is the artifact's native Def. 1 interval row (floor
+// free its min/max genuinely differ. This is the Def. 1 interval row of the ACME table (floor
 // exactly 1, ceiling 1 + delta*q/(1-q)). Queried only for q in (0,1), where its competing-world
 // probability is 1-q.
 label "obsE1empty" = e1=EMPTY & st=7;

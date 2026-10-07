@@ -51,9 +51,9 @@
 //       `sig2` are the only actions enabled at a=0, and they are mutually exclusive there
 //       because each consumes the pending action by setting a'=1. No third action is enabled
 //       at that state (`mu`/`skipMu` are guarded by a=1 & d=0, `iota` by a=1 & d=1, both
-//       disjoint from a=0). The restricted worlds are no longer DTMCs: the mu/skipMu window
-//       is a genuine non-candidate choice in every world. In place of the old DTMC-collapse
-//       claim there is a facet-invariance special case. At phi=0 the window is irrelevant to
+//       disjoint from a=0). The restricted worlds are not DTMCs: the mu/skipMu window
+//       is a genuine non-candidate choice in every world. Point values instead arise as a
+//       facet-invariance special case. At phi=0 the window is irrelevant to
 //       every facet, so Pmin = Pmax even though two choices remain (paper, "Point Values as
 //       the Special Case", generalized). At phi>0 the invariance breaks by design, and that
 //       spread is Example 2's interval.

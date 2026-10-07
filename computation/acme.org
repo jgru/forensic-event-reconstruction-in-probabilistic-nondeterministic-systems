@@ -145,11 +145,10 @@ model; two instantiate shared framework parameters.
 Deleting a candidate action restricts the /model/ by setting one of the
 =d{1,2}= variables. =q= and =delta= are never selectors: they are
 conditions of the device, the same in every world of one analysis,
-which is why =q= is a constant and not a scheduler choice. (An earlier
-revision of this model let the scheduler pick the housekeeping regime
-per world. That let the assembly divide one regime's numerator by the
-other regime's denominator, a comparison no coherent state of affairs
-attains, and it is now inexpressible.)
+which is why =q= is a constant and not a scheduler choice. (Were the
+scheduler to pick the housekeeping configuration per world, the
+assembly could divide one configuration's numerator by another's
+denominator, a comparison no coherent state of affairs attains.)
 
 We use these labels. =obsE2only= is =e2=DEL_B & st=7=: entry two holds a
 deletion record owned by Bob, and the episode has reached the stage

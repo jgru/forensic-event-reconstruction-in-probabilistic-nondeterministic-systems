@@ -2,7 +2,7 @@
 # Reproduce the artifacts.
 #
 #   ./reproduce.sh           tangle both notebooks, run every code block, and check the
-#                            recorded results 
+#                            recorded results
 #   ./reproduce.sh --smoke   fast check only: report the toolchain and run one
 #                            epsilon-program query. Prints "SMOKE OK"
 #
@@ -10,10 +10,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-if [ -x .venv/bin/python ]; then
-  PYTHON=.venv/bin/python
-else
-  PYTHON="${PYTHON:-python3}"
+# An explicit PYTHON=... wins; otherwise prefer the project venv, then python3.
+if [ -z "${PYTHON:-}" ]; then
+  if [ -x .venv/bin/python ]; then
+    PYTHON=.venv/bin/python
+  else
+    PYTHON=python3
+  fi
 fi
 
 echo "== toolchain =="

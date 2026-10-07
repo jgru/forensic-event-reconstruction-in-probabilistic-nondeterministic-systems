@@ -31,7 +31,7 @@ _TABLES = os.path.join(_DIR, os.pardir, os.pardir, "build", "tables")  # repo/bu
 REPEATS = 5
 WARMUPS = 2
 # Set by hand, since a Linux container cannot introspect the host it runs on.
-HOST = "Apple MacBook Pro (M1 Pro)"
+HOST = "Apple MacBook Pro, M1"
 
 stormpy.set_loglevel_error()
 ENV = stormpy.Environment()
@@ -175,13 +175,13 @@ def main():
         "\\cref{tab:acme-lr}, at each misallocation rate~$\\delta$ (sizes are $q$-invariant, "
         "shown at $q=199/200$). The single extra choice over states in "
         "$\\mathcal{M}^{\\id{sub}_A}$ is the open choice between $\\id{print}_A$ and $\\id{cancel}_A$ "
-        "at $\\mathit{st}=2$; $\\mathcal{M}^{\\id{skip}_A}$ is a Markov chain. Build (model "
-        "construction) dominates; the model-checking step adds at most "
-        f"{acme_max:.1f}\\,ms per query. Times measured on a commodity laptop (Apple MacBook Pro, M1 Pro)."
+        "at $\\mathit{st}=2$; $\\mathcal{M}^{\\id{skip}_A}$ is a \\ac{DTMC}. Model checking "
+        "adds at most "
+        f"{acme_max:.1f}\\,ms per query. Times measured on a commodity laptop ({HOST})."
     )
     p_acme = write_table(
         "acme_case_models_table.tex", "llrrrr", ACME_HEADER, acme_rows, acme_caption,
-        "tab:acme-models", "booktabs and the paper preamble's \\id macro",
+        "tab:acme-models", "booktabs, the paper preamble's \\id macro and the acronym package's \\ac (entry DTMC)",
     )
 
     eps = program("eps.prism")
@@ -194,8 +194,7 @@ def main():
         "once per point. The extra choices over states are the maintenance-window nondeterminism "
         "($\\mu$ against its skip) at the states where the action has run but the window is still "
         "open; at $\\varepsilon=0$ the $\\varepsilon$-branch drops, removing the $c=0$ window "
-        "state. Build (model construction under Storm's exact rational engine, policy iteration) "
-        f"dominates; the model-checking step adds at most {eps_max:.1f}\\,ms per query. Times on a "
+        f"state. Model checking adds at most {eps_max:.1f}\\,ms per query. Times measured on a "
         f"commodity laptop ({HOST})."
     )
     p_eps = write_table(
