@@ -6,7 +6,7 @@ paper's epsilon-program and a probabilistic version of Gladyshev & Patel's ACME
 printer case. The authoritative sources are the PRISM files =models/eps.prism=
 and =models/acme_case.prism=. The GCL listings the paper prints are
 =models/eps_listing.tex= and =models/acme_case_listing.tex=; the state graphs
-below are rendered from =models/eps_mdp.tex= and =models/acme_mdp.tex=. The full
+below are rendered from =models/eps_mdp.tex= and =models/acme_mdp_horizontal.tex=. The full
 walkthroughs, with the Storm queries and the assembled likelihood ratios, are in
 =computation/eps.org= and =computation/acme.org=.
 
@@ -24,7 +24,7 @@ the two rates are shared by both worlds, so the discrimination comes entirely
 from which action ran. (=models/eps.prism= and =computation/eps.org= name the two
 actions =sig1=/=sig2= and the skip =skipMu=.)
 
-#+caption: State graph of the epsilon-program, rendered from =models/eps_mdp.tex=. Dots mark probabilistic branching; double circles are the acquired states (=d=1=); the shaded =s3= is the only state where =E= holds (=c=1 & d=1=).
+#+caption: State graph of the epsilon-program, rendered from =models/eps_mdp.tex=. Dots mark probabilistic branching; the acquired states (=d=1=) are absorbing (=iota= self-loops); the shaded =s3= is the only state where =E= holds (=c=1 & d=1=).
 #+name: fig-eps-mdp
 [[file:figures/eps_mdp.png]]
 
@@ -51,7 +51,7 @@ spooler configuration unknown to the examiner but identical in both worlds, so i
 is carried as a parameter and evaluated at =q=0.995= (lazy) and =q=0.005=
 (aggressive).
 
-#+caption: State graph of the ACME model, rendered from =models/acme_mdp.tex=. Each state shows =e1= and =e2=; the column is the stage =st=. Edges carry their action; dots mark probabilistic branching (placement race =delta=, housekeeping survival =q=). Double circles are the acquired states; the dashed one is where housekeeping wiped both entries, the single state every =1-q= failure reaches. The shaded state is the full facet =e1=e2=del_B= at =st=7=, reachable in both worlds.
+#+caption: State graph of the ACME model, rendered from =models/acme_mdp_horizontal.tex=. Each state shows =e1= and =e2=; the column is the stage =st=. Edges carry their action; dots mark probabilistic branching (placement race =delta=, housekeeping survival =q=). The acquired states at =st=7= are absorbing; the dashed one is where housekeeping wiped both entries, the single state every =1-q= failure reaches. The shaded state is the full facet =e1=e2=del_B= at =st=7=, reachable in both worlds. The parts reachable after =sub_A= (top) and =skip_A= (bottom) are the two restricted worlds.
 #+name: fig-acme-mdp
 [[file:figures/acme_mdp.png]]
 
@@ -61,4 +61,4 @@ The PNGs in =figures/= are rendered from the =.tex= sources with =pdflatex= and
 =pdftoppm= (extract each =tikzpicture=, wrap it in a =standalone= document with
 =amsmath=, =tikz=, and the =\id=/=\AI=/=\AJ= macros, then convert the PDF). They
 are committed so the graphs show here without a LaTeX install; regenerate them
-whenever =models/eps_mdp.tex= or =models/acme_mdp.tex= changes.
+whenever =models/eps_mdp.tex= or =models/acme_mdp_horizontal.tex= changes.

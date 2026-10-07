@@ -1,4 +1,5 @@
 \begin{figure}[ht]
+\vspace*{-5mm}
 \centering
 \begin{tikzpicture}[
   >={Stealth[length=1.6mm]}, shorten >=1pt, auto,
@@ -16,9 +17,9 @@
   \node[state, label={[val]above:{$a{=}1,\,b{=}1$\\$c{=}1,\,d{=}0$}}] (s1) at (2.9, 0.9)  {$s_1$};
   \node[state, label={[val]below:{$a{=}1,\,b{=}1$\\$c{=}0,\,d{=}0$}}] (s2) at (2.9, -0.9) {$s_2$};
   \node[act]                                                        (m1) at (4.25, 0.1) {};
-  \node[state, accepting, fill=gray!25,
+  \node[state, fill=gray!25,
         label={[val]above:{$a{=}1,\,b{=}1$\\$c{=}1,\,d{=}1$}}]        (s3) at (5.6, 0.9)  {$s_3$};
-  \node[state, accepting,
+  \node[state,
         label={[val]below:{$a{=}1,\,b{=}1$\\$c{=}0,\,d{=}1$}}]        (s4) at (5.6, -0.9) {$s_4$};
 
   % the disputed choice and its probabilistic effects
@@ -42,7 +43,7 @@
 \end{tikzpicture}
 \caption{The MDP of Lst.~\ref{lst:eps-example}, each state annotated
   with its variable assignment. Dots mark an action's probabilistic
-  branching; double circles mark acquired states ($d = 1$); the shaded
+  branching; the acquired states ($d = 1$) are absorbing; the shaded
   $s_3$ is the only state satisfying $E \equiv (c{=}1 \land d{=}1)$.}
 \label{fig:eps-mdp}
 \end{figure}

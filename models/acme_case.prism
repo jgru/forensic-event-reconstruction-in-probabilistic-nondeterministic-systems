@@ -2,7 +2,7 @@
 // probabilistic-nondeterministic MDP with the Sec. 4.1 action annotation and the Sec. 5.1
 // world-restriction selector, generalized from models/eps.prism to two decision states.
 //
-// The setting (device semantics, the allocation race delta, housekeeping survival q, the two
+// The setting (device semantics, the misallocation rate delta, housekeeping survival q, the two
 // disputes and the stage ladder) is described in models.org and walked through in
 // computation/acme.org. This file is the authoritative encoding.
 //
@@ -143,7 +143,7 @@ mdp
 // plain-storm-helper block).
 const int d1;       // 0 = free, 1 = submit_A world, 2 = skip_A world (dispute 1)
 const int d2;       // 0 = free, 1 = print_A world, 2 = cancel_A world (dispute 2, nested in d1=1)
-const double delta; // allocation race rate (placement, not existence), instantiated as an exact
+const double delta; // misallocation rate (placement, not existence), instantiated as an exact
                     // rational string
 const double q;     // housekeeping survival over the episode: unknown standing configuration of
                     // the spooler (framework condition), shared by both worlds, instantiated per

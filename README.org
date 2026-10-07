@@ -107,12 +107,12 @@ tangles the code block, run them, and check the recorded outputs
 
 * LaTeX artifacts
 
-Four fragments are hand-authored and live in =models/=:
+The hand-authored fragments live in =models/=:
 
 - =eps_listing.tex=: the epsilon-program listing
 - =acme_case_listing.tex=: the ACME model listing
 - =eps_mdp.tex=: the epsilon-program state graph (TikZ)
-- =acme_mdp.tex=: the ACME state graph (TikZ)
+- =acme_mdp_horizontal.tex=: the ACME state graph (TikZ)
 
 Four tables are generated into =build/tables/= by =./reproduce.sh=:
 

@@ -650,29 +650,33 @@ sys.path.insert(0, "scripts")  # calc_lr_interval.py lives in computation/script
 import calc_lr_interval as lr_interval
 
 # Row inputs only (which facet, which delta, which q), never a value. Row key, facet stem,
-# delta string, q string, target-world constants, competing-world constants. The five keys are a
-# subset of the acme_case.ACME_ORACLE keys (the paper tabulates these five rows and discusses
-# the rest in prose). Every row shares the same world pair, sub_A vs skip_A, stated once in the
-# caption. The obsE1empty row's target world additionally leaves dispute 2 free (d2=0), which is
-# what makes it the Def. 1 interval row.
+# delta string, q string, target-world constants, competing-world constants. The row keys are
+# the paper's names (acq = found at acquisition, abs = absence) and appear only as row comments. The paper tabulates
+# these six rows: the whole acquired directory first, then the e2-only reading, and the absence
+# facets. Every row shares the same world pair, sub_A vs skip_A, stated once in the caption. The
+# obsE1empty row's target world additionally leaves dispute 2 free (d2=0), which is what makes it
+# the Def. 1 interval row.
 ROWS = (
-    ("obsE2only@1/1000,q=199/200", "obsE2only", "1/1000", "199/200",
+    ("acqE1E2@1/1000,q=199/200", "obsE1andE2", "1/1000", "199/200",
      "d1=1,d2=0,delta=1/1000,q=199/200", "d1=2,d2=0,delta=1/1000,q=199/200"),
-    ("obsE2only@0,q=199/200", "obsE2only", "0", "199/200",
+    ("acqE@1/1000,q=199/200", "obsE2only", "1/1000", "199/200",
+     "d1=1,d2=0,delta=1/1000,q=199/200", "d1=2,d2=0,delta=1/1000,q=199/200"),
+    ("acqE@0,q=199/200", "obsE2only", "0", "199/200",
      "d1=1,d2=0,delta=0,q=199/200", "d1=2,d2=0,delta=0,q=199/200"),
-    ("obsE2empty@1/1000,q=199/200", "obsE2empty", "1/1000", "199/200",
+    ("absE@1/1000,q=199/200", "obsE2empty", "1/1000", "199/200",
      "d1=1,d2=0,delta=1/1000,q=199/200", "d1=2,d2=0,delta=1/1000,q=199/200"),
-    ("obsE2empty@1/1000,q=1/200", "obsE2empty", "1/1000", "1/200",
+    ("absE@1/1000,q=1/200", "obsE2empty", "1/1000", "1/200",
      "d1=1,d2=0,delta=1/1000,q=1/200", "d1=2,d2=0,delta=1/1000,q=1/200"),
-    ("obsE1empty@1/1000,q=199/200", "obsE1empty", "1/1000", "199/200",
+    ("absEp@1/1000,q=199/200", "obsE1empty", "1/1000", "199/200",
      "d1=1,d2=0,delta=1/1000,q=199/200", "d1=2,d2=0,delta=1/1000,q=199/200"),
 )
 
 # The evidence predicate for each facet, typeset with the paper's \id macro to match the
-# prose and the GCL listing. All three facets are read at the acquired state; the st=7
+# prose and the GCL listing. All facets are read at the acquired state; the st=7
 # acquisition conjunct is part of the query, stated once in the caption, and the evidence cell
 # shows only the observed directory condition.
 FACET_EVIDENCE = {
+    "obsE1andE2": r"$e_1{=}e_2{=}\id{del}_B$",
     "obsE2only": r"$e_2 = \id{del}_B$",
     "obsE2empty": r"$e_2 = \bot$",
     "obsE1empty": r"$e_1 = \bot$",
@@ -682,6 +686,22 @@ FACET_EVIDENCE = {
 # exact rationals, never an approximation).
 DELTA_TEXT = {"1/1000": r"$10^{-3}$", "0": "$0$"}
 Q_TEXT = {"199/200": r"$\frac{199}{200}$", "1/200": r"$\frac{1}{200}$"}
+
+
+def ask_facet(consts, prop_name):
+    # obsE1andE2 is an inline expression in acme_case.props, not a model label, so the helper's
+    # properties=None build does not carry its atom (see bare-full). Build with that property
+    # instead; every other facet goes through the helper's ask.
+    if not prop_name.startswith("obsE1andE2"):
+        return ask(consts, prop_name)
+    prop = PROPS[prop_name]
+    mapping = stormpy.SymbolicModelDescription(PROGRAM).parse_constant_definitions(consts)
+    model = stormpy.build_sparse_exact_model(PROGRAM.define_constants(mapping), properties=[prop])
+    assert model.labeling.get_states("deadlock").number_of_set_bits() == 0
+    assert len(model.initial_states) == 1
+    value = Fraction(str(stormpy.model_checking(model, prop, environment=ENV).at(model.initial_states[0])))
+    print(f"{consts}  {prop_name}  {prop.raw_formula}  =  {value}")
+    return value
 
 
 def _is_pow10(n):
@@ -702,8 +722,11 @@ def _frac_text(f):
     return f"\\frac{{{f.numerator}}}{{{f.denominator}}}"
 
 
-def _render_prob(f):
-    return f"${_frac_text(f)}$"
+def _render_world(p_min, p_max):
+    # One column per world: [p^min, p^max], or one value where both coincide (caption).
+    if p_min == p_max:
+        return f"${_frac_text(p_min)}$"
+    return f"$[{_frac_text(p_min)},\\ {_frac_text(p_max)}]$"
 
 
 def _render_ratio(verdict):
@@ -716,18 +739,20 @@ def _render_ratio(verdict):
     raise ValueError(f"unrendered §5.4 case tag: {verdict.case!r}")
 
 
+def _short_band(band):
+    # The paper's table uses the bare band name ("strong", "none"); the direction of a sub-one
+    # ratio is stated once in the caption, so lr_interval's direction suffix is stripped too.
+    band = band.removesuffix(" (for the competing proposition)").removesuffix(" support")
+    return "none" if band == "no" else band
+
+
 def _render_support(verdict):
-    # Two reporting conventions, both stated in the caption: (1) lr_interval deliberately
-    # attaches no band to a refutation, but the ENFSI scale's top band is open-ended
-    # (LR > 10^6), so an unbounded ratio is reported here under that top band; (2) a sub-one
-    # ratio's computed bands carry lr_interval's "(for the competing proposition)" suffix,
-    # which the cell strips, and the caption states the direction rule once for every below-one
-    # row.
+    # lr_interval deliberately attaches no band to a refutation, but the ENFSI scale's top band is
+    # open-ended (LR > 10^6), so an unbounded ratio is reported here under that top band.
     if verdict.case == "sigma2_refuted_inf":
-        return "extremely strong support"
-    suffix = " (for the competing proposition)"
-    bf = verdict.band_floor.removesuffix(suffix) if verdict.band_floor else None
-    bc = verdict.band_ceiling.removesuffix(suffix) if verdict.band_ceiling else None
+        return "extremely strong"
+    bf = _short_band(verdict.band_floor) if verdict.band_floor else None
+    bc = _short_band(verdict.band_ceiling) if verdict.band_ceiling else None
     if bf is None and bc is None:
         return "---"
     if bf == bc:
@@ -737,69 +762,40 @@ def _render_support(verdict):
 
 lines = []
 for row_key, stem, delta_str, q_str, tconsts, cconsts in ROWS:
-    n_min = ask(tconsts, f"{stem}_min")
-    n_max = ask(tconsts, f"{stem}_max")
-    d_min = ask(cconsts, f"{stem}_min")
-    d_max = ask(cconsts, f"{stem}_max")
+    n_min = ask_facet(tconsts, f"{stem}_min")
+    n_max = ask_facet(tconsts, f"{stem}_max")
+    d_min = ask_facet(cconsts, f"{stem}_min")
+    d_max = ask_facet(cconsts, f"{stem}_max")
     verdict = lr_interval.assemble_lr(n_min, n_max, d_min, d_max)
     cells = (
         FACET_EVIDENCE[stem],
         DELTA_TEXT[delta_str],
         Q_TEXT[q_str],
-        _render_prob(n_min), _render_prob(n_max),
-        _render_prob(d_min), _render_prob(d_max),
+        _render_world(n_min, n_max),
+        _render_world(d_min, d_max),
         _render_ratio(verdict),
         _render_support(verdict),
     )
     lines.append("    " + " & ".join(cells) + f" \\\\ % {row_key}")
 
-HEADER = r"""% build/tables/acme_case_table.tex: generated LaTeX table fragment. Do not hand-edit.
-% Written by the `paper-table` block of computation/acme.org; re-run that block to regenerate
-% this file byte for byte.
-% Each numeric cell (the four boundary probabilities p^min/p^max per world) is a separate
-% scheduler-extremal Storm model-checking result (paper Sec.~\ref{sec:pe}). The
-% likelihood-ratio column is not a checker output: it is the cross-world ratio that
-% lr_interval.assemble_lr forms after the four queries, the one division this artifact performs.
-% Body uses the paper preamble's \id macro (same dependency as the GCL listing fragment), base
-% LaTeX, and booktabs (add \usepackage{booktabs} to the preamble): \toprule/\midrule/\bottomrule
-% rules, \frac rationals and exact powers of ten, \mathit, \bot, \wedge, \infty. The float is a
-% table*[h], full double-column width. The caption cross-references \ref{sec:pe},
-% \ref{def:elrbounds} and \ref{def:erelevance}.
-\begin{table*}[h]
+# The paper's fragment carries no comment header; it starts directly with the float. It needs
+# the paper preamble's \id macro, the \ac/\acp acronym entries LR and SE, and booktabs.
+HEADER = r"""\begin{table}[h]
   \centering
-  \small
-  \begin{tabular}{lllllllll}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}lllllll@{}}
     \toprule
-    {\bfseries\boldmath Evidence $e$} & {\bfseries\boldmath $\delta$} & {\bfseries\boldmath $q$} & {\bfseries\boldmath $p^{\min}_{\id{sub}_A}$} & {\bfseries\boldmath $p^{\max}_{\id{sub}_A}$} & {\bfseries\boldmath $p^{\min}_{\id{skip}_A}$} & {\bfseries\boldmath $p^{\max}_{\id{skip}_A}$} & \bfseries LR & \bfseries Support \\
+    {\bfseries\boldmath Evidence $e$} & {\bfseries\boldmath $\delta$} & {\bfseries\boldmath $q$} & {\bfseries\boldmath $p_{\id{sub}_A}$} & {\bfseries\boldmath $p_{\id{skip}_A}$} & \bfseries LR & \bfseries Support \\
     \midrule
 """
 
 FOOTER = r"""    \bottomrule
   \end{tabular}
-  \caption{Evidential likelihood ratios for the ACME case study (Sec.~\ref{sec:pe}); the target
-    world is $\mathcal{M}^{\id{sub}_A}$ and the competing world $\mathcal{M}^{\id{skip}_A}$
-    throughout, and every facet is read at the acquired state. $q$ is the spooler's
-    housekeeping-survival rate: a framework parameter shared by both worlds, not a quantity any
-    scheduler resolves, which is why the found-record ratio ($e_2 = \id{del}_B$) is the same
-    $10^{3}$ at every $q$: the survival factor cancels between the worlds. Each of the four
-    boundary probabilities $p^{\min}_{\id{sub}_A,E}$, $p^{\max}_{\id{sub}_A,E}$,
-    $p^{\min}_{\id{skip}_A,E}$, $p^{\max}_{\id{skip}_A,E}$ (Eqs.~\ref{eq:pmin},
-    \ref{eq:pmax}; the facet subscript $E$ is per row) is a separate scheduler-extremal
-    probability computed in a restricted world; the LR column reports the pair
-    $[\operatorname{LR}^{\min}_{\mathcal{M}},\ \operatorname{LR}^{\max}_{\mathcal{M}}]$ of
-    Definition~\ref{def:elrbounds}, with
-    $\operatorname{LR}^{\min} = p^{\min}_{\id{sub}_A,E}/p^{\max}_{\id{skip}_A,E}$ and
-    $\operatorname{LR}^{\max} = p^{\max}_{\id{sub}_A,E}/p^{\min}_{\id{skip}_A,E}$, assembled
-    after the four queries, never a checker output itself. Every row is $E$-relevant
-    (\cref{def:erelevance}). The $e_1 = \bot$ row leaves the nested second dispute unresolved
-    in the target world; the LR bounds bracket it, with $\operatorname{LR}^{\min}$ exactly one.
-    $\infty$ marks a refuted competing candidate (the zero-denominator cases of
-    Definition~\ref{def:elrbounds}), reported under the open-ended top band of the verbal scale
-    (extremely strong support); a ratio below one supports the competing candidate
-    $\id{skip}_A$, and its support entry is read in that direction.
-    Generated by computation/acme.org.}
+  \caption{\acp{LR} for the probabilistic ACME case study. $\mathcal{M}^{\id{sub}_A}$ against $\mathcal{M}^{\id{skip}_A}$, each facet read at the acquired state. A world's column gives $[p^{\min}, p^{\max}]$, the LR column $[\operatorname{LR}^{\min}_{\mathcal{M}}, \operatorname{LR}^{\max}_{\mathcal{M}}]$, each as one value where both coincide; $\infty$ marks a refuted competitor, and a ratio below one supports $\id{skip}_A$. The found directory supports $\id{sub}_A$, and its second entry alone is boolean \ac{SE} at $\delta = 0$; an empty $e_2$ supports $\id{skip}_A$ only under lazy housekeeping; an empty $e_1$ is neutral.}
   \label{tab:acme-lr}
-\end{table*}
+\end{table}
 """
 
 fragment = HEADER + "\n".join(lines) + "\n" + FOOTER
@@ -815,6 +811,10 @@ PY
 
 #+RESULTS: paper-table
 #+begin_example
+d1=1,d2=0,delta=1/1000,q=199/200  obsE1andE2_min  Pmin=? [F (((e1 = 4) & (e2 = 4)) & (st = 7))]  =  198801/200000
+d1=1,d2=0,delta=1/1000,q=199/200  obsE1andE2_max  Pmax=? [F (((e1 = 4) & (e2 = 4)) & (st = 7))]  =  198801/200000
+d1=2,d2=0,delta=1/1000,q=199/200  obsE1andE2_min  Pmin=? [F (((e1 = 4) & (e2 = 4)) & (st = 7))]  =  199/200000
+d1=2,d2=0,delta=1/1000,q=199/200  obsE1andE2_max  Pmax=? [F (((e1 = 4) & (e2 = 4)) & (st = 7))]  =  199/200000
 d1=1,d2=0,delta=1/1000,q=199/200  obsE2only_min  Pmin=? [F "obsE2only"]  =  199/200
 d1=1,d2=0,delta=1/1000,q=199/200  obsE2only_max  Pmax=? [F "obsE2only"]  =  199/200
 d1=2,d2=0,delta=1/1000,q=199/200  obsE2only_min  Pmin=? [F "obsE2only"]  =  199/200000
@@ -835,65 +835,34 @@ d1=1,d2=0,delta=1/1000,q=199/200  obsE1empty_min  Pmin=? [F "obsE1empty"]  =  1/
 d1=1,d2=0,delta=1/1000,q=199/200  obsE1empty_max  Pmax=? [F "obsE1empty"]  =  1199/200000
 d1=2,d2=0,delta=1/1000,q=199/200  obsE1empty_min  Pmin=? [F "obsE1empty"]  =  1/200
 d1=2,d2=0,delta=1/1000,q=199/200  obsE1empty_max  Pmax=? [F "obsE1empty"]  =  1/200
-% build/tables/acme_case_table.tex: generated LaTeX table fragment. Do not hand-edit.
-% Written by the `paper-table` block of computation/acme.org; re-run that block to regenerate
-% this file byte for byte.
-% Each numeric cell (the four boundary probabilities p^min/p^max per world) is a separate
-% scheduler-extremal Storm model-checking result (paper Sec.~\ref{sec:pe}). The
-% likelihood-ratio column is not a checker output: it is the cross-world ratio that
-% lr_interval.assemble_lr forms after the four queries, the one division this artifact performs.
-% Body uses the paper preamble's \id macro (same dependency as the GCL listing fragment), base
-% LaTeX, and booktabs (add \usepackage{booktabs} to the preamble): \toprule/\midrule/\bottomrule
-% rules, \frac rationals and exact powers of ten, \mathit, \bot, \wedge, \infty. The float is a
-% table*[h], full double-column width. The caption cross-references \ref{sec:pe},
-% \ref{def:elrbounds} and \ref{def:erelevance}.
-\begin{table*}[h]
+\begin{table}[h]
   \centering
-  \small
-  \begin{tabular}{lllllllll}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}lllllll@{}}
     \toprule
-    {\bfseries\boldmath Evidence $e$} & {\bfseries\boldmath $\delta$} & {\bfseries\boldmath $q$} & {\bfseries\boldmath $p^{\min}_{\id{sub}_A}$} & {\bfseries\boldmath $p^{\max}_{\id{sub}_A}$} & {\bfseries\boldmath $p^{\min}_{\id{skip}_A}$} & {\bfseries\boldmath $p^{\max}_{\id{skip}_A}$} & \bfseries LR & \bfseries Support \\
+    {\bfseries\boldmath Evidence $e$} & {\bfseries\boldmath $\delta$} & {\bfseries\boldmath $q$} & {\bfseries\boldmath $p_{\id{sub}_A}$} & {\bfseries\boldmath $p_{\id{skip}_A}$} & \bfseries LR & \bfseries Support \\
     \midrule
-    $e_2 = \id{del}_B$ & $10^{-3}$ & $\frac{199}{200}$ & $\frac{199}{200}$ & $\frac{199}{200}$ & $\frac{199}{200000}$ & $\frac{199}{200000}$ & $10^{3}$ & strong support \\ % obsE2only@1/1000,q=199/200
-    $e_2 = \id{del}_B$ & $0$ & $\frac{199}{200}$ & $\frac{199}{200}$ & $\frac{199}{200}$ & $0$ & $0$ & $\infty$ & extremely strong support \\ % obsE2only@0,q=199/200
-    $e_2 = \bot$ & $10^{-3}$ & $\frac{199}{200}$ & $\frac{1}{200}$ & $\frac{1}{200}$ & $\frac{199801}{200000}$ & $\frac{199801}{200000}$ & $\frac{1000}{199801}$ & moderately strong support \\ % obsE2empty@1/1000,q=199/200
-    $e_2 = \bot$ & $10^{-3}$ & $\frac{1}{200}$ & $\frac{199}{200}$ & $\frac{199}{200}$ & $\frac{199999}{200000}$ & $\frac{199999}{200000}$ & $\frac{199000}{199999}$ & no support \\ % obsE2empty@1/1000,q=1/200
-    $e_1 = \bot$ & $10^{-3}$ & $\frac{199}{200}$ & $\frac{1}{200}$ & $\frac{1199}{200000}$ & $\frac{1}{200}$ & $\frac{1}{200}$ & $[1,\ \frac{1199}{1000}]$ & no support \\ % obsE1empty@1/1000,q=199/200
+    $e_1{=}e_2{=}\id{del}_B$ & $10^{-3}$ & $\frac{199}{200}$ & $\frac{198801}{200000}$ & $\frac{199}{200000}$ & $999$ & moderately strong \\ % acqE1E2@1/1000,q=199/200
+    $e_2 = \id{del}_B$ & $10^{-3}$ & $\frac{199}{200}$ & $\frac{199}{200}$ & $\frac{199}{200000}$ & $10^{3}$ & strong \\ % acqE@1/1000,q=199/200
+    $e_2 = \id{del}_B$ & $0$ & $\frac{199}{200}$ & $\frac{199}{200}$ & $0$ & $\infty$ & extremely strong \\ % acqE@0,q=199/200
+    $e_2 = \bot$ & $10^{-3}$ & $\frac{199}{200}$ & $\frac{1}{200}$ & $\frac{199801}{200000}$ & $\frac{1000}{199801}$ & moderately strong \\ % absE@1/1000,q=199/200
+    $e_2 = \bot$ & $10^{-3}$ & $\frac{1}{200}$ & $\frac{199}{200}$ & $\frac{199999}{200000}$ & $\frac{199000}{199999}$ & none \\ % absE@1/1000,q=1/200
+    $e_1 = \bot$ & $10^{-3}$ & $\frac{199}{200}$ & $[\frac{1}{200},\ \frac{1199}{200000}]$ & $\frac{1}{200}$ & $[1,\ \frac{1199}{1000}]$ & none \\ % absEp@1/1000,q=199/200
     \bottomrule
   \end{tabular}
-  \caption{Evidential likelihood ratios for the ACME case study (Sec.~\ref{sec:pe}); the target
-    world is $\mathcal{M}^{\id{sub}_A}$ and the competing world $\mathcal{M}^{\id{skip}_A}$
-    throughout, and every facet is read at the acquired state. $q$ is the spooler's
-    housekeeping-survival rate: a framework parameter shared by both worlds, not a quantity any
-    scheduler resolves, which is why the found-record ratio ($e_2 = \id{del}_B$) is the same
-    $10^{3}$ at every $q$: the survival factor cancels between the worlds. Each of the four
-    boundary probabilities $p^{\min}_{\id{sub}_A,E}$, $p^{\max}_{\id{sub}_A,E}$,
-    $p^{\min}_{\id{skip}_A,E}$, $p^{\max}_{\id{skip}_A,E}$ (Eqs.~\ref{eq:pmin},
-    \ref{eq:pmax}; the facet subscript $E$ is per row) is a separate scheduler-extremal
-    probability computed in a restricted world; the LR column reports the pair
-    $[\operatorname{LR}^{\min}_{\mathcal{M}},\ \operatorname{LR}^{\max}_{\mathcal{M}}]$ of
-    Definition~\ref{def:elrbounds}, with
-    $\operatorname{LR}^{\min} = p^{\min}_{\id{sub}_A,E}/p^{\max}_{\id{skip}_A,E}$ and
-    $\operatorname{LR}^{\max} = p^{\max}_{\id{sub}_A,E}/p^{\min}_{\id{skip}_A,E}$, assembled
-    after the four queries, never a checker output itself. Every row is $E$-relevant
-    (\cref{def:erelevance}). The $e_1 = \bot$ row leaves the nested second dispute unresolved
-    in the target world; the LR bounds bracket it, with $\operatorname{LR}^{\min}$ exactly one.
-    $\infty$ marks a refuted competing candidate (the zero-denominator cases of
-    Definition~\ref{def:elrbounds}), reported under the open-ended top band of the verbal scale
-    (extremely strong support); a ratio below one supports the competing candidate
-    $\id{skip}_A$, and its support entry is read in that direction.
-    Generated by computation/acme.org.}
+  \caption{\acp{LR} for the probabilistic ACME case study. $\mathcal{M}^{\id{sub}_A}$ against $\mathcal{M}^{\id{skip}_A}$, each facet read at the acquired state. A world's column gives $[p^{\min}, p^{\max}]$, the LR column $[\operatorname{LR}^{\min}_{\mathcal{M}}, \operatorname{LR}^{\max}_{\mathcal{M}}]$, each as one value where both coincide; $\infty$ marks a refuted competitor, and a ratio below one supports $\id{skip}_A$. The found directory supports $\id{sub}_A$, and its second entry alone is boolean \ac{SE} at $\delta = 0$; an empty $e_2$ supports $\id{skip}_A$ only under lazy housekeeping; an empty $e_1$ is neutral.}
   \label{tab:acme-lr}
-\end{table*}
+\end{table}
 #+end_example
 
 ** Picking it up
 
 The file written above, =build/tables/acme_case_table.tex=, is a complete, self-contained =table= float.
 The paper adds exactly one line, =\input{build/tables/acme_case_table.tex}=, to print it; the table carries
-its own =\label{tab:acme-lr}= for cross-reference, uses the paper preamble's =\id= macro and
-the =booktabs= package (add =\usepackage{booktabs}= to the preamble),
-and cross-references the paper's own =sec:pe=, =def:elrbounds= and
-=def:erelevance= labels in its caption. The float is a =table*[h]= and spans the full double-column width. Re-running the block above
+its own =\label{tab:acme-lr}= for cross-reference, uses the paper preamble's =\id= macro, the
+paper's =\ac=/=\acp= acronym entries =LR= and =SE=, and the =booktabs= package (add
+=\usepackage{booktabs}= to the preamble). The float is a single-column =table[h]=. Re-running the block above
 rewrites =acme_case_table.tex= byte for byte: the paper's numbers stay tied to this artifact, not
 to a transcript someone once copied out of it.

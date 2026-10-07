@@ -1,4 +1,4 @@
-\begin{figure}[pos=ht]
+\begin{figure}[ht]
   \centering
   % Counter mangling to make this effectively use a \thelstlisting-statement
   \begin{fig2lst}
@@ -25,15 +25,11 @@
         \end{cspfx}
       \end{process}
     \end{gclboxmd}
-    \caption{Example program with probabilistic effects: both actions
-      produce the artifact $b=1$; the side trace $c=1$ appears with
-      probability $1-\varepsilon$ under $\AI$ but only $\varepsilon$
-      under $\AJ$. While the maintenance window is still open (flag
-      $d=0$), a maintenance task may run ($\mu$, clearing the side
-      trace, $c \assign 0$, with probability $\varphi$) or not
-      ($\bar{\mu}$), the specification leaves this open. Either way
-      the window closes and the state is acquired ($d \assign 1$);
-      afterwards, only the idle action $\iota$ is enabled.}
+    \caption{Example program with probabilistic effects: the side
+      trace $c=1$ appears with probability $1-\varepsilon$ under $\AI$
+      but only $\varepsilon$ under $\AJ$. While the maintenance window
+      is open ($d=0$), a maintenance task ($\mu$) may or may not clear the trace;
+      the state is acquired after ($d \assign 1$).}
     \label{lst:eps-example}
   \end{fig2lst}
 \end{figure}
