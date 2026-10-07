@@ -1,0 +1,59 @@
+\begin{figure}[ht]
+  \centering
+  \begin{fig2lst}
+    \begin{gclboxmd}
+      \footnotesize
+      \setlength{\tabcolsep}{1.5pt}
+      \begin{process}
+        \decl{Variables:}{$\{e_1, e_2, \mathit{st}\}$, $e_i \in \{\bot, \id{A}, \id{B}, \id{del}_A, \id{del}_B\}$,
+          $\mathit{st} \in \{0,\dots,7\}$}
+        \decl{Initial state:}{$\{e_1=\bot,\ e_2=\bot,\ \mathit{st}=0\}$}
+        \decl{Parameters:}{$\delta$ (misallocation rate); $q \in (0,1]$ (housekeeping survival)}
+        \begin{cspfx}
+          \erstecspfxzeile{$\id{sub}_A$: $\mathit{st}=0$}
+            {$e_1 \assign \id{A} \parupd \mathit{st} \assign 1$}
+          \cspfxzeile{$\id{skip}_A$: $\mathit{st}=0$}
+            {$\mathit{st} \assign 1$}
+          \cspfxzeile{$\id{subB1}$: $\mathit{st}=1 \wedge e_1=\id{A}$}
+            {$e_2 \assign \id{B} \parupd \mathit{st} \assign 2$}
+          \cspfxzeile{$\id{subB1}$: $\mathit{st}=1 \wedge e_1=\bot$}
+            {$e_1 \assign \id{B} \parupd \mathit{st} \assign 2$}
+          \cspfxzeile{$\id{print}_A$: $\mathit{st}=2 \wedge e_1=\id{A}$}
+            {$e_1 \assign \id{del}_A \parupd \mathit{st} \assign 3$}
+          \cspfxzeile{$\id{cancel}_A$: $\mathit{st}=2 \wedge e_1=\id{A}$}
+            {$e_1 \assign \bot \parupd \mathit{st} \assign 3$}
+          \cspfxzeile{$\id{printB1}$: $\mathit{st}=2 \wedge e_1=\id{B}$}
+            {$e_1 \assign \id{del}_B \parupd \mathit{st} \assign 3$}
+          \cspfxzeile{$\id{printB1}$: $\mathit{st}=3 \wedge e_2=\id{B}$}
+            {$e_2 \assign \id{del}_B \parupd \mathit{st} \assign 4$}
+          \cspfxzeile{$\id{noPend}$: $\mathit{st}=3 \wedge e_2=\bot$}
+            {$\mathit{st} \assign 4$}
+          \cspfxzeile{$\id{subB2}$: $\mathit{st}=4$}
+            {$\pupd{1{-}\delta}{e_1 \assign \id{B} \parupd \mathit{st} \assign 5}$}
+          \cspfxbranch{$\pupd{\delta}{e_2 \assign \id{B} \parupd \mathit{st} \assign 5}$}
+          \cspfxzeile{$\id{printB2}$: $\mathit{st}=5 \wedge e_1=\id{B}$}
+            {$e_1 \assign \id{del}_B \parupd \mathit{st} \assign 6$}
+          \cspfxzeile{$\id{printB2}$: $\mathit{st}=5 \wedge e_2=\id{B}$}
+            {$e_2 \assign \id{del}_B \parupd \mathit{st} \assign 6$}
+          \cspfxzeile{$\id{housekeep}$: $\mathit{st}=6$}
+            {$\pupd{q}{\mathit{st} \assign 7}$}
+          \cspfxbranch{$\pupd{1{-}q}{e_1 \assign \bot \parupd e_2 \assign \bot
+              \parupd \mathit{st} \assign 7}$}
+          \cspfxzeile{$\iota$: $\mathit{st}=7$}
+            {$\mathit{st} \assign 7$}
+        \end{cspfx}
+      \end{process}
+    \end{gclboxmd}
+    \caption{Probabilistic version of the ACME investigation. $\bot$
+      denotes an empty entry; $\mathit{st}$ is the stage counter. The
+      dispute at $\mathit{st}=0$ is whether Alice submitted a print
+      job at all: the candidate actions are $\id{sub}_A$ and the
+      annotated no-op $\id{skip}_A$; the open choice at
+      $\mathit{st}=2$ ($\id{print}_A$ vs.\ $\id{cancel}_A$) concerns
+      the fate of her still-pending job and is reachable in the
+      $\id{sub}_A$ world only. Bob's two submissions and prints are
+      conceded facts, identical in all worlds. Model restriction removes exactly one
+      of the two candidate commands at $\mathit{st}=0$.}
+    \label{lst:acme-case}
+  \end{fig2lst}
+\end{figure}

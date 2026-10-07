@@ -1,0 +1,123 @@
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=1.5mm]}, shorten >=0.5pt, auto,
+  every state/.style={draw, circle, align=center, font=\scriptsize,
+    inner sep=0.5pt, minimum size=9mm},
+  initial text={}, initial distance=3mm,
+  act/.style={circle, fill=black, inner sep=0pt, minimum size=3pt},
+  pr/.style={font=\scriptsize, inner sep=1pt},
+  hdr/.style={font=\scriptsize, text=black!60},
+  wiped/.style={state, densely dashed},
+]
+  % columns = stage st (wider gaps before the two probabilistic steps);
+  % rows: sub_A world (print_A above, cancel_A below) on top, skip_A world beneath
+  \def\Xa{0}\def\Xb{1.7}\def\Xc{3.6}\def\Xd{5.65}\def\Xe{7.7}\def\Xr{9.1}
+  \def\Xf{10.45}\def\Xg{12.5}\def\Xh{14.4}\def\Xz{15.6}
+
+  % st = 0 .. 4
+  \node[state, initial] (s0) at (\Xa, 0.85)  {$e_1{=}\bot$\\$e_2{=}\bot$};
+  \node[state]          (u1) at (\Xb, 3.5125)  {$\id{A}$\\$\bot$};
+  \node[state]          (k1) at (\Xb, -1.78) {$\bot$\\$\bot$};
+  \node[state]          (u2) at (\Xc, 3.5125)  {$\id{A}$\\$\id{B}$};
+  \node[state]          (k2) at (\Xc, -1.78) {$\id{B}$\\$\bot$};
+  \node[state]          (p3) at (\Xd, 4.4)  {$\id{del}_A$\\$\id{B}$};
+  \node[state]          (c3) at (\Xd, 2.625)  {$\bot$\\$\id{B}$};
+  \node[state]          (k3) at (\Xd, -1.78) {$\id{del}_B$\\$\bot$};
+  \node[state]          (p4) at (\Xe, 4.4)  {$\id{del}_A$\\$\id{del}_B$};
+  \node[state]          (c4) at (\Xe, 2.625)  {$\bot$\\$\id{del}_B$};
+  \node[state]          (k4) at (\Xe, -1.78) {$\id{del}_B$\\$\bot$};
+  % subB2: the placement race
+  \node[act] (dp) at (\Xr, 4.4)  {};
+  \node[act] (dc) at (\Xr, 2.625)  {};
+  \node[act] (dk) at (\Xr, -1.78) {};
+  % st = 5, 6
+  \node[state] (p5) at (\Xf, 4.4)  {$\id{del}_A$\\$\id{B}$};
+  \node[state] (c5) at (\Xf, 2.625)  {$\bot$\\$\id{B}$};
+  \node[state] (x5) at (\Xf, 0.85)  {$\id{B}$\\$\id{del}_B$};
+  \node[state] (m5) at (\Xf, -1.78) {$\id{del}_B$\\$\id{B}$};
+  \node[state] (k5) at (\Xf, -2.7) {$\id{B}$\\$\bot$};
+  \node[state] (p6) at (\Xg, 4.4)  {$\id{del}_A$\\$\id{del}_B$};
+  \node[state] (c6) at (\Xg, 2.625)  {$\bot$\\$\id{del}_B$};
+  \node[state] (y6) at (\Xg, -0.925)  {$\id{del}_B$\\$\id{del}_B$};
+  \node[state] (k6) at (\Xg, -2.7) {$\id{del}_B$\\$\bot$};
+  % housekeep: the survival lottery
+  \node[act] (hp) at (\Xh, 4.4)  {};
+  \node[act] (hc) at (\Xh, 2.625)  {};
+  \node[act] (hy) at (\Xh, -0.925)  {};
+  \node[act] (hk) at (\Xh, -2.7) {};
+  % st = 7: acquired -- the four record-bearing facet states (aligned to their
+  % housekeep dots so the q-edges are horizontal) and the SINGLE shared wiped sink
+  % (one model state, drawn once), placed IN the column between fc and fy. The two
+  % adjacent rows (hc, hy) reach it directly on the left; the highest and lowest
+  % rows (hp, hk) route around fp/fk and attach on its right.
+  \node[state]                          (fp) at (\Xz, 4.4)  {$\id{del}_A$\\$\id{del}_B$};
+  \node[state]                          (fc) at (\Xz, 2.625)  {$\bot$\\$\id{del}_B$};
+  \node[state, fill=gray!25]            (fy) at (\Xz, -0.925)  {$\id{del}_B$\\$\id{del}_B$};
+  \node[state]                          (fk) at (\Xz, -2.7) {$\id{del}_B$\\$\bot$};
+  \node[wiped]                          (w)  at (\Xz, 0.85) {$\bot$\\$\bot$};
+
+  % disputed choices
+  \draw[->] (s0) -- node[pr]       {$\id{sub}_A$}    (u1);
+  \draw[->] (s0) -- node[pr, swap] {$\id{skip}_A$}   (k1);
+  \draw[->] (u2) -- node[pr]       {$\id{print}_A$}  (p3);
+  \draw[->] (u2) -- node[pr, swap] {$\id{cancel}_A$} (c3);
+
+  % conceded deterministic steps (label above)
+  \draw[->] (u1) -- node[pr] {$\id{subB1}$}   (u2);
+  \draw[->] (k1) -- node[pr] {$\id{subB1}$}   (k2);
+  \draw[->] (k2) -- node[pr] {$\id{printB1}$} (k3);
+  \draw[->] (p3) -- node[pr] {$\id{printB1}$} (p4);
+  \draw[->] (c3) -- node[pr] {$\id{printB1}$} (c4);
+  \draw[->] (k3) -- node[pr] {$\id{noPend}$}  (k4);
+  \draw[->] (p5) -- node[pr] {$\id{printB2}$} (p6);
+  \draw[->] (c5) -- node[pr] {$\id{printB2}$} (c6);
+  \draw[->] (x5) -- node[pr] {$\id{printB2}$} (y6);
+  \draw[->] (m5) -- node[pr, swap] {$\id{printB2}$} (y6);
+  \draw[->] (k5) -- node[pr] {$\id{printB2}$} (k6);
+
+  % subB2: delta decides where Bob's second job lands
+  \foreach \s/\d in {p4/dp, c4/dc, k4/dk}
+    \draw (\s) -- node[pr] {$\id{subB2}$} (\d);
+  \draw[->] (dp) -- node[pr]                {$\delta$}     (p5);
+  \draw[->] (dp) -- node[pr, swap, pos=.25] {$1{-}\delta$} (x5);
+  \draw[->] (dc) -- node[pr, swap, pos=.3]  {$\delta$}     (c5);
+  \draw[->] (dc) -- node[pr, swap, pos=.3]  {$1{-}\delta$} (x5);
+  \draw[->] (dk) -- node[pr]                {$\delta$}     (m5);
+  \draw[->] (dk) -- node[pr, swap]          {$1{-}\delta$} (k5);
+
+  % housekeep: records survive w.p. q (-> the facet state), else all entries are
+  % wiped w.p. 1-q -- every failure reaches the SAME shared sink w. The two adjacent
+  % rows attach directly on the left; the highest (hp) and lowest (hk) rows route
+  % FULLY AROUND the outside (up over fp / down under fk, then down/up the far right)
+  % and attach on the sink's right side -- clearing every state and edge.
+  \foreach \s/\h/\f in {p6/hp/fp, c6/hc/fc, y6/hy/fy, k6/hk/fk} {
+    \draw (\s) -- node[pr] {$\id{housekeep}$} (\h);
+    \draw[->] (\h) -- node[pr] {$q$} (\f);
+  }
+  \draw[->] (hc) to[out=-42,in=128] (w);
+  \draw[->] (hy) to[out=42,in=232] (w);
+  \draw[->,rounded corners=7pt] (hp) -- (14.4,5.3)  -- (17.0,5.3)  -- (17.0,1.15) -- (w.east);
+  \draw[->,rounded corners=7pt] (hk) -- (14.4,-3.6) -- (17.3,-3.6) -- (17.3,0.55) -- node[pr,pos=.12,swap] {$1{-}q$} (w.east);
+
+  % acquired states are absorbing: iota self-loops (the wiped sink loops leftward,
+  % clear of its incoming routes on the right)
+  \foreach \f in {fp, fc, fy, fk}
+    \draw[->] (\f) edge[loop right] node[pr] {$\iota$} (\f);
+  \draw[->] (w) edge[loop left] node[pr] {$\iota$} (w);
+
+  % footer: the stage
+  \foreach \x/\s in {\Xa/0, \Xb/1, \Xc/2, \Xd/3, \Xe/4, \Xf/5, \Xg/6, \Xz/7}
+    \node[hdr] at (\x, -4.15) {$\mathit{st}{=}\s$};
+\end{tikzpicture}
+\caption{State graph of the ACME model (Lst.~\ref{lst:acme-case}):
+  each state shows the values of $e_1$ and $e_2$, as spelled out in the
+  initial state; the row gives its stage $\mathit{st}$. Edges carry
+  their action; dots mark probabilistic branching (placement race
+  $\delta$, housekeeping survival $q$). The acquired states at
+  $\mathit{st}{=}7$ are absorbing; the dashed one,
+  whose entries housekeeping wiped, is the single state every
+  housekeeping failure ($1{-}q$) reaches. The shaded state is the full
+  facet $E \equiv (e_1 = e_2 = \id{del}_B \land st=7)$, reachable in both worlds. The parts reachable after $\id{sub}_A$ (left) and $\id{skip}_A$ (right) are the two restricted worlds.}
+\label{fig:acme-mdp}
+\end{figure*}
