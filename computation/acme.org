@@ -625,10 +625,10 @@ PY
 #+end_src
 
 #+RESULTS: bench-sizes
-: d1=1,d2=0,delta=1/1000,q=199/200  states=21 choices=22 transitions=27
-: d1=2,d2=0,delta=1/1000,q=199/200  states=15 choices=15 transitions=18
-: d1=1,d2=0,delta=0,q=199/200  states=13 choices=14 transitions=15
-: d1=2,d2=0,delta=0,q=199/200  states=11 choices=11 transitions=12
+: d1=1,d2=0,delta=1/1000,q=199/200  states=17 choices=18 transitions=23
+: d1=2,d2=0,delta=1/1000,q=199/200  states=12 choices=12 transitions=15
+: d1=1,d2=0,delta=0,q=199/200  states=11 choices=12 transitions=13
+: d1=2,d2=0,delta=0,q=199/200  states=9 choices=9 transitions=10
 
 The models are tiny by design. The hard part was never the state space, it
 was the modelling: which restricted world, which reading of the facet, and

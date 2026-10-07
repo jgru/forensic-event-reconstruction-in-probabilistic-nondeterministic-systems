@@ -1,6 +1,6 @@
 // acme_case.prism: the ACME printer case study (Gladyshev & Patel 2004), a
-// probabilistic-nondeterministic MDP with the Sec. 4.1 action annotation and the Sec. 5.1
-// world-restriction selector, generalized from models/eps.prism to two decision states.
+// probabilistic-nondeterministic MDP with the Sec. 5.1 world-restriction selector,
+// generalized from models/eps.prism to two decision states.
 //
 // The setting (device semantics, the misallocation rate delta, housekeeping survival q, the two
 // disputes and the stage ladder) is described in models.org and walked through in
@@ -23,9 +23,14 @@
 // housekeeping) and 1/200 (aggressive).
 //
 // Variables: e1, e2 range over the
-// entry-value vocabulary EMPTY/JOB_A/JOB_B/DEL_A/DEL_B; st is the stage counter, [0..7];
-// act is the Sec. 4.1 action annotation, 0 = bot initially, and every probabilistic branch of
-// every command assigns it (annotation-totality).
+// entry-value vocabulary EMPTY/JOB_A/JOB_B/DEL_A/DEL_B; st is the stage counter, [0..7].
+// These are exactly the variables of Listing lst:acme-case, so the reachable states are
+// exactly those drawn in fig:acme-mdp.
+//
+// No action annotation: the program carries no state variable recording the incoming action.
+// No guard, label or property ever reads which action was taken (which action occurred is
+// exactly what is to be inferred), so such a variable would only split states that agree on
+// every model variable, leaving every facet probability unchanged.
 //
 // World-restriction selectors (paper Sec. 5.1, `sec:pe`):
 //   d1 = 0 : free, with both subA and skipA enabled at the dispute-1 decision state (st=0)
@@ -67,13 +72,6 @@
 // scheduler. It is: every command strictly advances `st` until the `iota` self-loop, and at
 // least one command is enabled at every reachable st<7 valuation in every world, so each
 // obsE2only/obsE2empty/obsE1empty facet's own st=7 conjunct is reached almost surely.
-//
-// Action-annotation totality: each command's successor state carries exactly that command's
-// declared act constant, not merely some non-bot value (which a command that forgot its own
-// `act'` assignment could still do by inheriting its predecessor's). Note that `printB1` labels
-// two distinct commands (the st=2 form printing Bob's first job when it landed in e1, and the
-// st=3 form printing it when it landed in e2). Both carry the same PRINT_B1 constant because it
-// is the same conceded device event either way.
 //
 // No facet holds at the source state: every entry starts EMPTY and st=0, so none of the four
 // label facets (obsE, obsE2only, obsE2empty, obsE1empty) is satisfied there.
@@ -125,7 +123,7 @@
 //
 // Observation-facet independence (paper Sec. 4.1 closing remark + Sec. 5.2): all four labels
 // "obsE", "obsE2only", "obsE2empty" and "obsE1empty" range over directory variables only (and, for the
-// at-acquisition facets, the ordinary stage-counter variable st), and mention no `act` atom.
+// at-acquisition facets, the ordinary stage-counter variable st), and mention no action.
 // Which action occurred is exactly what is to be inferred, so no evidence facet may ever inspect
 // it. The st=7 conjuncts fix when the evidence is read (at acquisition, the absorbing stage),
 // never what it says.
@@ -152,50 +150,35 @@ const int JOB_B = 2;
 const int DEL_A = 3;
 const int DEL_B = 4;
 
-// Action-annotation constants (one per command; act=0 is bot/no-action-yet), contiguous in
-// ladder order.
-const int SUB_A = 1;
-const int SKIP_A = 2;
-const int SUB_B1 = 3;
-const int PRINT_A = 4;
-const int CANCEL_A = 5;
-const int PRINT_B1 = 6;
-const int NO_PEND = 7;
-const int SUB_B2 = 8;
-const int PRINT_B2 = 9;
-const int HOUSEKEEP = 10;
-const int IOTA = 11;
-
 module acme
 
   e1  : [0..4] init EMPTY; // directory entry 1
   e2  : [0..4] init EMPTY; // directory entry 2
   st  : [0..7] init 0;     // stage counter, stages 0..7
-  act : [0..11] init 0;    // action annotation; 0 = bot (no action yet)
 
   // st=0: decision state 1 (dispute 1). Only these two commands carry
   // a d1 conjunct anywhere in this file. skipA is a pure no-op on the directory: Alice simply
   // never submits.
-  [subA]  st=0 & d1!=2 -> (e1'=JOB_A) & (st'=1) & (act'=SUB_A);
-  [skipA] st=0 & d1!=1 ->               (st'=1) & (act'=SKIP_A);
+  [subA]  st=0 & d1!=2 -> (e1'=JOB_A) & (st'=1);
+  [skipA] st=0 & d1!=1 ->               (st'=1);
 
   // st=1: Bob's conceded first submission, guard-disjoint on which entry is free, no
   // nondeterminism. Both forms share the label `subB1`: it is the same conceded event whichever
   // entry it lands in.
-  [subB1] st=1 & e1=JOB_A -> (e2'=JOB_B) & (st'=2) & (act'=SUB_B1);
-  [subB1] st=1 & e1=EMPTY -> (e1'=JOB_B) & (st'=2) & (act'=SUB_B1);
+  [subB1] st=1 & e1=JOB_A -> (e2'=JOB_B) & (st'=2);
+  [subB1] st=1 & e1=EMPTY -> (e1'=JOB_B) & (st'=2);
 
   // st=2: decision state 2 (dispute 2, nested in the d1=1 world), plus
   // the deterministic print of Bob's own first job when it landed in e1 (skip_A world). Only
   // these two commands carry a d2 conjunct.
-  [printA]  st=2 & e1=JOB_A & d2!=2 -> (e1'=DEL_A) & (st'=3) & (act'=PRINT_A);
-  [cancelA] st=2 & e1=JOB_A & d2!=1 -> (e1'=EMPTY) & (st'=3) & (act'=CANCEL_A);
-  [printB1] st=2 & e1=JOB_B         -> (e1'=DEL_B) & (st'=3) & (act'=PRINT_B1);
+  [printA]  st=2 & e1=JOB_A & d2!=2 -> (e1'=DEL_A) & (st'=3);
+  [cancelA] st=2 & e1=JOB_A & d2!=1 -> (e1'=EMPTY) & (st'=3);
+  [printB1] st=2 & e1=JOB_B         -> (e1'=DEL_B) & (st'=3);
 
   // st=3: print of Bob's first job when it landed in e2 (submit_A world), guard-disjoint, no
   // nondeterminism.
-  [printB1] st=3 & e2=JOB_B -> (e2'=DEL_B) & (st'=4) & (act'=PRINT_B1);
-  [noPend]  st=3 & e2=EMPTY ->               (st'=4) & (act'=NO_PEND);
+  [printB1] st=3 & e2=JOB_B -> (e2'=DEL_B) & (st'=4);
+  [noPend]  st=3 & e2=EMPTY ->               (st'=4);
 
   // st=4: Bob's second submission, the whole placement race. No guard
   // beyond st=4: it fires identically regardless of world or dispute-2 outcome, and both
@@ -204,13 +187,13 @@ module acme
   // empty entry is equally reusable); with probability delta it misses that entry and falls
   // through to e2 instead.
   [subB2] st=4 ->
-      (1-delta): (e1'=JOB_B) & (st'=5) & (act'=SUB_B2)
-    + delta:     (e2'=JOB_B) & (st'=5) & (act'=SUB_B2);
+      (1-delta): (e1'=JOB_B) & (st'=5)
+    + delta:     (e2'=JOB_B) & (st'=5);
 
   // st=5: print of Bob's second job, wherever it landed, guard-disjoint on which entry now
   // holds JOB_B (invariant I1).
-  [printB2] st=5 & e1=JOB_B -> (e1'=DEL_B) & (st'=6) & (act'=PRINT_B2);
-  [printB2] st=5 & e2=JOB_B -> (e2'=DEL_B) & (st'=6) & (act'=PRINT_B2);
+  [printB2] st=5 & e1=JOB_B -> (e1'=DEL_B) & (st'=6);
+  [printB2] st=5 & e2=JOB_B -> (e2'=DEL_B) & (st'=6);
 
   // st=6: one reclamation lottery per run, at the shared framework rate q: a single
   // success/failure draw, whose failure branch clears both entries at once. `housekeep` names
@@ -220,12 +203,12 @@ module acme
   // guarantees at least one entry holds a deletion record, so the two branches below are always
   // genuinely distinct edges.
   [housekeep] st=6 ->
-      q:     (st'=7) & (act'=HOUSEKEEP)
-    + (1-q): (e1'=EMPTY) & (e2'=EMPTY) & (st'=7) & (act'=HOUSEKEEP);
+      q:     (st'=7)
+    + (1-q): (e1'=EMPTY) & (e2'=EMPTY) & (st'=7);
 
   // st=7: the absorbing acquisition stage. Explicit idle action, no d1/d2 conjunct, prevents
   // deadlock.
-  [iota] st=7 -> (st'=7) & (act'=IOTA);
+  [iota] st=7 -> (st'=7);
 
 endmodule
 
@@ -242,47 +225,41 @@ endmodule
 // branch weights are nonzero, so the counts below are q-invariant over the whole bracket. They
 // are recorded at the lazy illustrative point q=199/200.
 //
-// d1=0 d2=0 delta=1/1000 q=199/200 states=30 choices=32
-// d1=0 d2=1 delta=1/1000 q=199/200 states=24 choices=25
-// d1=0 d2=2 delta=1/1000 q=199/200 states=24 choices=25
-// d1=1 d2=0 delta=1/1000 q=199/200 states=21 choices=22
-// d1=1 d2=1 delta=1/1000 q=199/200 states=15 choices=15
-// d1=1 d2=2 delta=1/1000 q=199/200 states=15 choices=15
-// d1=2 d2=0 delta=1/1000 q=199/200 states=15 choices=15
-// d1=2 d2=1 delta=1/1000 q=199/200 states=15 choices=15
-// d1=2 d2=2 delta=1/1000 q=199/200 states=15 choices=15
-// d1=0 d2=0 delta=0 q=199/200 states=21 choices=23
-// d1=0 d2=1 delta=0 q=199/200 states=19 choices=20
-// d1=0 d2=2 delta=0 q=199/200 states=19 choices=20
-// d1=1 d2=0 delta=0 q=199/200 states=13 choices=14
-// d1=1 d2=1 delta=0 q=199/200 states=11 choices=11
-// d1=1 d2=2 delta=0 q=199/200 states=11 choices=11
-// d1=2 d2=0 delta=0 q=199/200 states=11 choices=11
-// d1=2 d2=1 delta=0 q=199/200 states=11 choices=11
-// d1=2 d2=2 delta=0 q=199/200 states=11 choices=11
+// d1=0 d2=0 delta=1/1000 q=199/200 states=25 choices=27
+// d1=0 d2=1 delta=1/1000 q=199/200 states=20 choices=21
+// d1=0 d2=2 delta=1/1000 q=199/200 states=20 choices=21
+// d1=1 d2=0 delta=1/1000 q=199/200 states=17 choices=18
+// d1=1 d2=1 delta=1/1000 q=199/200 states=12 choices=12
+// d1=1 d2=2 delta=1/1000 q=199/200 states=12 choices=12
+// d1=2 d2=0 delta=1/1000 q=199/200 states=12 choices=12
+// d1=2 d2=1 delta=1/1000 q=199/200 states=12 choices=12
+// d1=2 d2=2 delta=1/1000 q=199/200 states=12 choices=12
+// d1=0 d2=0 delta=0 q=199/200 states=18 choices=20
+// d1=0 d2=1 delta=0 q=199/200 states=16 choices=17
+// d1=0 d2=2 delta=0 q=199/200 states=16 choices=17
+// d1=1 d2=0 delta=0 q=199/200 states=11 choices=12
+// d1=1 d2=1 delta=0 q=199/200 states=9 choices=9
+// d1=1 d2=2 delta=0 q=199/200 states=9 choices=9
+// d1=2 d2=0 delta=0 q=199/200 states=9 choices=9
+// d1=2 d2=1 delta=0 q=199/200 states=9 choices=9
+// d1=2 d2=2 delta=0 q=199/200 states=9 choices=9
 //
 
-// Action-annotation labels (mirrors eps.prism): act=0 (bot) gets none.
-label "subA" = act=SUB_A;
-label "skipA" = act=SKIP_A;
-label "printA" = act=PRINT_A;
-label "cancelA" = act=CANCEL_A;
-
-// Observation facet obsE: ranges over e2 only, never act. Ever-holds
+// Observation facet obsE: ranges over e2 only, never the action taken. Ever-holds
 // reading; under the outcome semantics a computational device behind the cancellation-lemma
 // cross-check (header note above).
 label "obsE" = e2=DEL_B;
 
 // Observation facet obsE2only: entry e2 holds a deletion record owned by
 // Bob and the episode has reached the absorbing acquisition stage. This is the found-record evidence
-// (e2 = del_B) read at acquisition instead of ever-holds. st is an ordinary model variable, never the
-// action annotation; the conjunct fixes when the evidence is read, not what it says. A label
+// (e2 = del_B) read at acquisition instead of ever-holds. st is an ordinary model variable; the
+// conjunct fixes when the evidence is read, not what it says. A label
 // adds no states, so it changes none of the state counts above.
 label "obsE2only" = e2=DEL_B & st=7;
 
 // Observation facet obsE2empty: entry e2 is EMPTY and the episode has
 // reached the absorbing acquisition stage. This is the absence counterpart of the
-// found-record evidence, read at acquisition. Ranges over e2 and the ordinary stage counter st, never act.
+// found-record evidence, read at acquisition. Ranges over e2 and the ordinary stage counter st only.
 // The st=7 conjunct is the vacuity fix: every entry starts EMPTY (device rule 5), so the bare
 // ever-holds reading F(e2=EMPTY) is vacuously 1 in every world and carries no evidential
 // content; only the at-acquisition conjunct makes this facet meaningful. A label adds no states,
@@ -290,7 +267,7 @@ label "obsE2only" = e2=DEL_B & st=7;
 label "obsE2empty" = e2=EMPTY & st=7;
 
 // Observation facet obsE1empty: entry e1 is EMPTY at the absorbing acquisition stage, the e1-absence
-// facet. Ranges over e1 and the ordinary stage counter st only, never act. Unlike the e2 facets,
+// facet. Ranges over e1 and the ordinary stage counter st only. Unlike the e2 facets,
 // obsE1empty is not invariant under the nested dispute-2 choice (printA/cancelA write e1), so with d2
 // free its min/max genuinely differ. This is the Def. 1 interval row of the ACME table (floor
 // exactly 1, ceiling 1 + delta*q/(1-q)). Queried only for q in (0,1), where its competing-world
