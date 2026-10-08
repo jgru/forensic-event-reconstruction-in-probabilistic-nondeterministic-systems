@@ -1,4 +1,4 @@
-#+title: The Epsilon-Program, Straight From The Model Files
+#+title: The Epsilon-Program
 #+options: toc:nil
 #+property: header-args :exports both
 
