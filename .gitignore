@@ -21,3 +21,6 @@ build/
 *.log
 *.out
 *.synctex.gz
+
+# Compiled paper drafts: never part of the anonymised artifact
+*.pdf
