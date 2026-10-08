@@ -4,12 +4,13 @@
 
 * The Program
 
-Exactly one of two candidate actions ran, setting the flag =a=, and the
-question is which. Both actions produce the same main artifact, so the
-artifact alone proves nothing; they differ only in how reliably they leave
-a side trace behind. Think of two jobs that both write the output file,
-where only one reliably triggers an accounting hook. This is the paper's
-running example (Listing 1), in its merged form with a maintenance window:
+One of two candidate actions AI=sigma_1 or AJ=sigma_2 ran, setting the
+flag =a=. Both actions produce the same traces (a=1 and b=1), so
+observing them alone proves nothing; they differ only in how reliably
+they leave a side trace (c=1) behind. An analogy could be two jobs
+that both write the output file, where only one reliably triggers an
+accounting hook. This is the paper's running example (Lst. 1), in its
+merged form with a maintenance window:
 
 #+begin_example
 Variables:      {a, b, c, d}
@@ -29,38 +30,39 @@ Initial state:  {a = 0, b = 0, c = 0, d = 0}
   iota:     a = 1 && d = 1 ->           a := 1
 #+end_example
 
-Under =sigma_1= the side trace =c=1= is left almost always, with
-probability =1-eps=; under =sigma_2= only rarely, with probability =eps=.
-After the action, a maintenance task may run (=mu=) or not (=skip_mu=)
-before the state is acquired. The specification leaves this open, so the
-choice is genuine nondeterminism, present identically in both worlds and
-disputed by nobody. When the task runs, it overwrites the side trace with
-probability =phi=. Only once the window has closed (=d=1=) does the idle
-action =iota= take over.
+Under =AI=sigma_1= the side trace =c=1= is left almost always, with
+probability =1-eps=; under =AJ=sigma_2= only rarely, with probability
+=eps=. After the action, a maintenance task may run (=mu=) or not
+(=skip_mu=) before the state is acquired. The specification leaves
+this open, so the choice is real nondeterminism, which is present in
+both worlds. When the =mu=-task runs, it overwrites the side trace
+with probability =phi=. Only once the window has closed (=d=1=) only
+the idle action =iota= can happen.
 
-Three kinds of uncertainty, each handled differently. The disputed action
-(=sigma_1= vs =sigma_2=) is the hypothesis pair, removed by model
-restriction, so each hypothesis gets its own world. The rates =eps= and
-=phi= are parameters: documented device behaviour, identical in both
-worlds, instantiated as exact rationals. The window (=mu= vs =skip_mu=) is
-in-episode nondeterminism no hypothesis resolves, and it is why the checker
-reports a minimum and a maximum rather than a single number. The
-likelihood ratio is never something a model checker computes; it is
-assembled afterwards from four separately optimized extremal probabilities,
-pairing two restricted worlds against each other.
+The disputed action (=AI=sigma_1= vs =AJ=sigma_2=) is the hypothesis
+pair, removed by model restriction, so each hypothesis gets its own
+world. The rates =eps= and =phi= are parameters: documented device
+behaviour, identical in both worlds, which we instantiate as
+rationals. The window (=mu= vs =skip_mu=) is in-episode nondeterminism
+that no hypothesis resolves. The fact that the nondeterminism is
+resolved independently in each world is the reason for a minimum and a
+maximum interval and not a single number. The likelihood ratio is
+assembled from four separately optimized extremal probabilities
+provided by the model checker, pairing two restricted worlds against
+each other.
 
 * The Queries
 
-This section computes the result from =eps.prism= and =eps.props= using
-=stormpy=.
+This section walks us through the compution of the result from
+=eps.prism= and =eps.props= using =stormpy=.
 
-Use a virtual environment with stormpy installed. Every block below calls
-=../.venv/bin/python= from =computation/=; substitute your own stormpy install
-at that same call site if needed.
+Use a virtual environment with stormpy installed. Every block below
+calls =../.venv/bin/python= from =computation/=; substitute your own
+stormpy install at that same call site if needed.
 
 ** Inputs
 
-The two model files above, a model checker, and connective code that runs
+We use the two model files above, a model checker, and connective code that runs
 the checker and reads its answers.
 
 Notes:
@@ -87,12 +89,14 @@ ENV = stormpy.Environment()
 ENV.solver_environment.minmax_solver_environment.method = stormpy.MinMaxMethod.policy_iteration
 
 def ask(consts, prop_name):
-    # The constants are given as exact rational strings, such as "eps=1/1000"
+    # The constants are given as rational strings, such as "eps=1/1000"
     mapping = stormpy.SymbolicModelDescription(PROGRAM).parse_constant_definitions(consts)
-    # properties=None keeps every declared label alive; Storm prunes labels not mentioned by a
-    # supplied property list; the _exact_ builder ensures rationals are used.
+    # properties=None keeps every declared label present; otherwise
+    # labels not mentioned are pruned supplied property list; the
+    # _exact_ builder ensures rationals are used.
     model = stormpy.build_sparse_exact_model(PROGRAM.define_constants(mapping), properties=None)
-    # PRISM silently self-loops a deadlocked state, so check that it did not
+    # the MC silently self-loops a deadlocked state, so check that it
+    # did not
     assert model.labeling.get_states("deadlock").number_of_set_bits() == 0
     assert len(model.initial_states) == 1
     prop = PROPS[prop_name]
@@ -103,17 +107,18 @@ def ask(consts, prop_name):
     return value
 #+end_src
 
-** Which Constants Make Which World
+** Model Restriction
 
-The queries below are the paper's four boundary probabilities.
-=p^min_{sigma_1,E}= is Pr^min over the world where =sigma_1= acted, and so on
-(Sec. 5.3). Each is the minimum or maximum probability of
-the observation under any scheduler, one pair per hypothesis-induced world.
-The transcripts print them as =p^min= / =p^max= per world, and the two LR
-bounds assembled from them as =LR^min= and =LR^max=.
+The queries below represente the paper's four extremal probabilities.
+=p^min_{sigma_1,E}= is \(\Pr^min\) over the world where =sigma_1= acted,
+and so on (Eqs. (2) and (3), Sec. 5.1). Each is the minimum or maximum
+probability of the observation under any scheduler, one pair per
+hypothesis-induced world. The transcripts print them as =p^min= /
+=p^max= per world, and the two LR bounds assembled from them as
+=LR^min= and =LR^max=.
 
 =eps.prism= has three undefined constants. One restricts the model; two
-instantiate documented rates.
+instantiate the documented rates.
 
 | Var=Val        | Semantics                                                    |
 |----------------+--------------------------------------------------------------|
@@ -125,36 +130,30 @@ instantiate documented rates.
 | =phi=1/2=      | The maintenance task, when it runs, erases the trace half the time |
 | =phi=0=        | A maintenance task documented as unable to touch the trace   |
 
-Deleting a candidate action restricts the /model/ by setting =w=. Whether
-the maintenance task runs is never a constant. It is the model's one open
-in-episode choice, and the extremal queries range over it.
+We delete a candidate action by restricting the /model/ via setting
+=w=.
 
 We use the two labels below. =obsC= is =c=1 & d=1=: the side trace is
-present at the acquired state (=d=1= means the maintenance window is done,
-and d=1 implies a=1, so d=1 already marks the acquired state). This is the
-outcome reading, not a notion of "ever-holds". =obsCever= is the bare =c=1=,
-the same trace counted the moment it ever appears, whether or not it
-survives the window.
+present at the acquired state (=d=1= means the maintenance window is
+done, and =d=1= implies =a=1=, so =d=1= already marks the acquired
+state). 
 
 - =obsC= :: "was the trace still there when the state was acquired?" The
   =d=1= conjunct fixes /when/ the evidence is read, never /what/ it
   says. The investigator never observes history, only the acquired state.
-- =obsCever= :: "did the trace ever exist?" Plain reachability, kept as a
-  cross-check device, not as an observation.
 
-No label looks at which action occurred.
+** Hypothesis One: AI=sigma_1 happened
 
-** Hypothesis One: sigma_1 Acted
-
-If =sigma_1= really ran, how likely is its side trace to still be present
-when the state is acquired? The model leaves the maintenance window open,
-and the checker reports the worst case and the best case over that
-openness: the sceptical scheduler runs the task (the trace must then
-survive with probability =1-phi=), the favourable one skips it.
+If =AI=sigma_1= happened, how likely is its side trace to still be
+present when the state is acquired? The model leaves the maintenance
+window open, and the model checker reports the worst case and the best
+case over that openness: the sceptical scheduler runs the task (the
+trace must then survive with probability =1-phi=), the favourable one
+skips it.
 
 #+name: bare-q1
 #+begin_src sh :session none :results output :noweb yes
-../.venv/bin/python <<'PY'
+../.venv/bin/python3 <<'PY'
 <<plain-storm-helper>>
 
 for prop_name in ("obsC_min", "obsC_max"):
@@ -165,12 +164,14 @@ PY
 #+RESULTS: bare-q1
 : w=1,eps=1/1000,phi=1/2  obsC_min  Pmin=? [F "obsC"]  =  999/2000
 : w=1,eps=1/1000,phi=1/2  obsC_max  Pmax=? [F "obsC"]  =  999/1000
-The maximum is the trace's write probability =1-eps= itself; the minimum is
-that same value times =1-phi=: written, then surviving a maintenance pass.
 
-** Hypothesis Two: sigma_2 Acted
+The maximum is the trace's write probability =1-eps= itself; the
+minimum is that same value times =1-phi=: written, then surviving a
+maintenance pass.
 
-If instead =sigma_2= ran, the same trace can only have been left by its
+** Hypothesis Two: AJ=sigma_2 happened
+
+If instead =AJ=sigma_2= ran, the same trace can only have been left by its
 rare branch, and it too must then survive the window.
 
 #+name: bare-q2
@@ -186,17 +187,18 @@ PY
 #+RESULTS: bare-q2
 : w=2,eps=1/1000,phi=1/2  obsC_min  Pmin=? [F "obsC"]  =  1/2000
 : w=2,eps=1/1000,phi=1/2  obsC_max  Pmax=? [F "obsC"]  =  1/1000
-Both numbers are roughly a thousand times smaller than their counterparts
-above (the factor is =(1-eps)/eps=), and both spread by the same window
-factor =1-phi=.
 
-** Forming the LR Bounds
+Both numbers are roughly a thousand times smaller than their
+counterparts above (the factor is =(1-eps)/eps=), and both spread by
+the same window factor =1-phi=.
 
-In this setting, the likelihood ratio is reported through its two bounds
-=LR^min= and =LR^max=, a meta-property assembled from four separate queries,
-in two separate worlds, afterwards, outside the checker. The block below
-re-asks the same four queries, binds the answers, and performs the two
-cross-world divisions in the open, so no number in its output is typed in.
+** Assembling the LR
+
+In this setting, the likelihood ratio is reported through its
+interval, =LR^min= and =LR^max=, a meta-property assembled from four
+separate queries, in two separate worlds. We do this outside the model
+checker. The block below computes the same four queries (again) and
+forms =LR^min= and =LR^max=.
 
 #+name: bare-assembly
 #+begin_src sh :session none :results output :noweb yes
@@ -240,19 +242,18 @@ LR^max = p^max_sigma_1 / p^min_sigma_2 = (999/1000) / (1/2000) = 1998
                  ~ [499.5, 1998.0]
 #+end_example
 
-=LR^min= pairs the sceptical reading of the target world (the task runs)
-with the favourable reading of the competing world (it does not), a
-legitimate pairing, since the two worlds' futures are resolved
-independently. Both bounds sit far above one: however the open behaviour is
-resolved, the observed trace supports =sigma_1=. The two bounds even fall
-into different bands of the verbal scale (moderately strong and strong
-support), which is why a report carries a band per bound rather than one
-per interval.
+=LR^min= pairs the sceptical reading of the target world (the task
+runs) with the favourable reading of the competing world (it does
+not), a legitimate pairing, since the two worlds' futures are resolved
+independently. Both bounds sit far above one: however the open
+behaviour is resolved, the observed trace supports =AI=sigma_1=. Note
+the two bounds fall into different bands of the verbal scale
+(moderately strong and strong support).
 
-** Turning The Window Harmless
+** Modifying the parameters
 
-Keep the same worlds and set a single constant to zero: a maintenance task
-documented as unable to touch the trace.
+We keep the same worlds and set a single constant to zero: a
+maintenance task documented as unable to touch the trace.
 
 #+name: bare-phi0
 #+begin_src sh :session none :results output :noweb yes
@@ -270,16 +271,18 @@ PY
 : w=2,eps=1/1000,phi=0  obsC_min  Pmin=? [F "obsC"]  =  1/1000
 : w=1,eps=1/1000,phi=0  obsC_max  Pmax=? [F "obsC"]  =  999/1000
 : w=2,eps=1/1000,phi=0  obsC_max  Pmax=? [F "obsC"]  =  1/1000
-Minimum equals maximum in each world, and the assembly collapses to the
-point value =999=. The choice is still there, and
-the scheduler still picks =mu= or =skip_mu= in every run. But at =phi=0= the
-observation cannot tell its resolutions apart, so every scheduler induces
-the same measure. A point value is the special case where nothing the model
-leaves open can affect the answer, not the case where nothing is left open.
 
-** Turning One Constant To Zero
+Minimum equals maximum in each world, so the assembled LRs collapse to
+the point value =999=. The choice is still there, and the scheduler
+still picks =mu= or =skip_mu= in every run. But at =phi=0= the
+observation cannot tell its resolutions apart, so every scheduler
+induces the same measure. A point value is the special case where the
+restricted models collapse to DTMCs
 
-Now the other knob: a trace that =sigma_2= cannot produce at all.
+** Turning =phi= To Zero
+
+Now we look at the other variable =phi= and have a trace that
+=AJ=sigma_2= cannot produce at all.
 
 #+name: bare-eps0
 #+begin_src sh :session none :results output :noweb yes
@@ -297,46 +300,18 @@ PY
 : w=2,eps=0,phi=0  obsC_min  Pmin=? [F "obsC"]  =  0
 : w=1,eps=0,phi=0  obsC_max  Pmax=? [F "obsC"]  =  1
 : w=2,eps=0,phi=0  obsC_max  Pmax=? [F "obsC"]  =  0
-The denominator world cannot produce the observation under any scheduler:
-=p^max_{sigma_2,E} = 0=, so both LR bounds take the zero-denominator case,
-=+infinity=. The =sigma_2= story is refuted outright, and the boolean notion
-of sufficient evidence is recovered at the corner where both rates are zero.
-(The model itself stays E-relevant: =p^max_{sigma_1,E} = 1 > 0=, so
-evaluation is licensed at all. A model where both maxima were zero could not
-produce the observation under either hypothesis, and would have to be
-revised rather than evaluated.) Both zeros matter here: at =eps=0= with
-=phi>0= the numerator would still be a genuine interval =[1-phi, 1]=, and
-the refutation of =sigma_2= would carry a spread of its own.
 
-** What The Window Cannot Break
+The denominator world cannot produce the observation under any
+scheduler: =p^max_{sigma_2,E} = 0=, so both LR bounds take the
+zero-denominator case, =+infinity=. The =AJ=sigma_2= story is refuted,
+and the boolean notion of sufficient evidence is recovered. (The model
+itself stays E-relevant: =p^max_{sigma_1,E} = 1 > 0=. A model where
+both maxima were zero could not produce the observation under either
+hypothesis, and would have to be revised rather than evaluated.) 
 
-The ever-holds reading of the same trace shows where the interval's spread
-comes from: per world, the outcome maximum equals the ever-holds value, and
-the outcome minimum is =1-phi= times it.
-
-#+name: bare-factorization
-#+begin_src sh :session none :results output :noweb yes
-../.venv/bin/python <<'PY'
-<<plain-storm-helper>>
-
-for consts in ("w=1,eps=1/1000,phi=1/2", "w=2,eps=1/1000,phi=1/2"):
-    ask(consts, "obsCever_min")
-    ask(consts, "obsCever_max")
-PY
-#+end_src
-
-#+RESULTS: bare-factorization
-: w=1,eps=1/1000,phi=1/2  obsCever_min  Pmin=? [F "obsCever"]  =  999/1000
-: w=1,eps=1/1000,phi=1/2  obsCever_max  Pmax=? [F "obsCever"]  =  999/1000
-: w=2,eps=1/1000,phi=1/2  obsCever_min  Pmin=? [F "obsCever"]  =  1/1000
-: w=2,eps=1/1000,phi=1/2  obsCever_max  Pmax=? [F "obsCever"]  =  1/1000
-The ever-holds value is scheduler-free, since the trace is written, or not,
-before the window ever opens. Comparing it with the outcome bounds of the
-earlier blocks makes the factorization visible in the numbers:
-=999/2000 = (999/1000) * (1/2)= and =999/1000 = 999/1000= in the target
-world, and likewise in the competing one. The window acts on the evidence
-as a pure survival lottery; everything discriminating between the
-hypotheses was decided before it.
+Both variables matter here: at =eps=0= with =phi>0= the numerator
+would still be a genuine interval =[1-phi, 1]=, and the refutation of
+=sigma_2= would carry a spread of its own.
 
 ** The Four Shapes
 
@@ -346,25 +321,14 @@ hypotheses was decided before it.
 | =obsC=, =eps=1/1000=, =phi=0=          | 999/1000, 999/1000, 1/1000, 1/1000            | the point value =999=                   |
 | =obsC=, =eps=0=, =phi=0=               | 1, 1, 0, 0                                    | unbounded, the =sigma_2= story refuted   |
 
-An interval is the general case, and arises here from the model's openness
-about the maintenance window; a point value is the special case, arising
-when nothing the model leaves open can affect the answer; and an unbounded
-ratio is a refutation, a different verdict from any finite number.
+An interval is the general case, and arises here from the model's
+nondeterminism in the maintenance window; a point value is the special
+case, arising when nothing the model leaves open can affect the
+outcome; and an unbounded ratio is a refutation.
 
-The paper's Sec. 5 examples quote these numbers in prose: the point value and
-the interval are Examples 1 and 2, and the =eps=0= corner is its
-boolean-recovery remark.
+* Table Generation
 
-* From Numbers To A Table
-
-The three shapes above are the paper's two worked examples plus the
-boolean-recovery corner. The block below assembles them into a single table
-float, the epsilon-program counterpart of =tab:acme-lr=. It re-asks the
-twelve queries, hands each row's four probabilities to
-=lr_interval.assemble_lr= (the one place a ratio is ever formed), renders the
-=LR= and support columns from the returned verdict, and writes a
-self-contained =table*= to =build/tables/eps_case_table.tex=. No number in the
-fragment is typed in.
+The block below assembles the values above into a table.
 
 #+name: paper-table
 #+begin_src sh :session none :results output :noweb yes
@@ -589,16 +553,3 @@ w=2,eps=0,phi=0  obsC_max  Pmax=? [F "obsC"]  =  0
   \label{tab:eps-lr}
 \end{table*}
 #+end_example
-
-** Picking It Up
-
-The file written above, =build/tables/eps_case_table.tex=, is a complete,
-self-contained =table*= float. The paper adds one line,
-=\input{build/tables/eps_case_table.tex}=, to print it; the table carries its own
-=\label{tab:eps-lr}= for cross-reference, uses the =booktabs= package (add
-=\usepackage{booktabs}= to the preamble) with otherwise standard math, and
-cross-references the paper's own =sec:pe=, =def:elrbounds= and
-=def:erelevance= labels in its caption. The float is a =table*[h]= and spans
-the full double-column width. Re-running the block above rewrites
-=eps_case_table.tex= byte for byte: the paper's numbers stay tied to this
-artifact, not to a transcript someone once copied out of it.
