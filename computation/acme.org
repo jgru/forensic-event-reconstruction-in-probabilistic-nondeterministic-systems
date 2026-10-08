@@ -65,12 +65,12 @@ We extend this scenario and model a PNS by introducing the following:
   defensible value, illustrated by $q{=}0.995$ (lazy housekeeping) and
   $q{=}0.005$ (aggressive).
 
-Four kinds of uncertainty are handled differently. There are two decision
-states. /Dispute 1/ (=submit_A= vs =skip_A=) is whether Alice submitted a job at
-all, and /dispute 2/ (=print_A= vs =cancel_A=, nested inside the =submit_A=
-world) is what happened to Alice's pending job. These are the hypotheses,
-removed by model restriction, except where a dispute is deliberately left
-unresolved and the checker brackets it. =delta= is the probabilistic rate at
+Four kinds of uncertainty are handled differently. There are two choices.
+/Dispute 1/ (=submit_A= vs =skip_A=) is whether Alice submitted a job at all:
+these are the hypotheses, separated by model restriction. /Dispute 2/
+(=print_A= vs =cancel_A=, nested inside the =submit_A= world) is what happened
+to Alice's pending job: the case leaves it unresolved, so it stays a scheduler
+choice and the checker brackets it. =delta= is the probabilistic rate at
 which the allocator misfiles a job into the next entry instead of reusing the
 first unallocated one. =q= is the rate at which a deletion record survives the
 spooler's housekeeping to acquisition: a standing configuration of the one
@@ -79,7 +79,7 @@ It is an unknown element of the framework of circumstances, so it enters the
 model as a shared parameter, instantiated per analysis exactly like =delta=,
 never as a choice any scheduler resolves.
 
-We model this on a timeline. See [[file:/Volumes/Store/lab/forensic-event-reconstruction-in-probabilistic-nondeterministic-systems/models.org][=../models.org=]] for a state graph and
+We model this on a timeline. See [[file:../models.org][=../models.org=]] for a state graph and
 a more detailed write-up.
 
 This is modeled as =acme_case.prism=
@@ -149,127 +149,110 @@ schedulers of the world where Alice submitted, and so on (Eqs. (2) and (3), Sec.
 as =p^min= / =p^max= per world, and the two LR bounds assembled from them as
 =LR^min= and =LR^max= (def. elrbounds).
 
-=acme_case.prism= has four undefined constants. Two restrict the model; two
-instantiate shared framework parameters.
+=acme_case.prism= has three undefined constants. The selector guard =w=
+restricts the model; =delta= and =q= instantiate shared framework parameters.
 
-| Var=Val         | Semantics                                                                  |
-|-----------------+----------------------------------------------------------------------------|
-| =d1=1=          | Alice submitted her job (the =submit_A= world)                             |
-| =d1=2=          | Alice never submitted (the =skip_A= world)                                 |
-| =d1=0=          | First action left undecided, both possible                                 |
-| =d2=0=          | What happened to Alice's job left open                                     |
-| =d2=1= / =d2=2= | Her job printed / cancelled                                                |
-| =delta=1/1000=  | The rate at which the printer misfiles a new job into the second entry     |
-| =delta=0=       | A printer that never misfiles                                              |
-| =q=199/200=     | Lazy housekeeping: a deletion record almost always survives to acquisition |
-| =q=1/200=       | Aggressive housekeeping: it almost never does                              |
+| Var=Val        | Semantics                                                                  |
+|----------------+----------------------------------------------------------------------------|
+| =w=1=          | Alice submitted her job (the =submit_A= world)                             |
+| =w=2=          | Alice never submitted (the =skip_A= world)                                 |
+| =w=0=          | First action left undecided, both possible                                 |
+| =delta=1/1000= | The rate at which the printer misfiles a new job into the second entry     |
+| =delta=0=      | A printer that never misfiles                                              |
+| =q=199/200=    | Lazy housekeeping: a deletion record almost always survives to acquisition |
+| =q=1/200=      | Aggressive housekeeping: it almost never does                              |
 
-Deleting a candidate action restricts the /model/ by setting one of the =d{1,2}=
-variables. =q= and =delta= are never selectors: they are conditions of the
-device, the same in every world of one analysis, which is why =q= is a constant
-and not a scheduler choice. (Were the scheduler to pick the housekeeping
-configuration per world, the assembly could divide one configuration's numerator
-by another's denominator, a comparison no coherent state of affairs attains.)
+Whatever happens to Alice's pending job after submission (=print_A= vs
+=cancel_A=) is always left open, a scheduler choice inside the =submit_A= world.
 
-We use these labels. =obsE2only= is =e2=DEL_B & st=7=: entry two holds a
-deletion record owned by Bob, and the episode has reached the stage
-where the examiner acquires the job directory, so the record is read *at
-acquisition time*. =obsE2empty= is =e2=EMPTY & st=7=, the same slot found
-empty at acquisition; =obsE1empty= is =e1=EMPTY & st=7=, the first slot
-found empty at acquisition. =obsE= is the bare =e2=DEL_B=, the same
-record counted the moment it ever appears ("ever-holds") whether or
-not it survives housekeeping. We keep it as a cross-check device below,
-not as an observation.
+Deleting a candidate action restricts the /model/ by setting =w=. =q= and
+=delta= are conditions of the printer, the same in every world of one analysis.
 
-- =obsE2only= :: "was the record still there when the job directory was
-  acquired?" The =st=7= conjunct fixes /when/ the evidence is read,
-  never /what/ it says. The investigator never observes history, only
-  the acquired directory.
-- =obsE2empty=, =obsE1empty= :: "was this slot empty when the directory was
-  acquired?" The same acquisition conjunct is also what makes an
-  absence facet meaningful at all: every entry starts empty, so the
-  ever-holds reading of emptiness would be vacuously certain.
-- =obsE= :: "did the record ever exist?" Plain reachability; the
-  cross-check device behind the cancellation identity shown below.
+We use these labels. =obsE1andE2= is =e1=DEL_B & e2=DEL_B & st=7=: both
+entries hold a deletion record owned by Bob, and the episode has reached the
+stage where the examiner acquires the job directory. This is the directory
+exactly as the examiners found it, the facet =E= we evaluate. =obsE2only= is
+=e2=DEL_B & st=7=, the second entry alone. =obsE2empty= is =e2=EMPTY & st=7=,
+the second slot found empty at acquisition; =obsE1empty= is =e1=EMPTY & st=7=,
+the first slot found empty at acquisition.
 
-No facet label looks at which action occurred.
+- =obsE1andE2= :: "were e1=DEL_B & e2=DEL_B still there when the job directory
+  was acquired?" The =st=7= conjunct fixes /when/ the evidence is read, never
+  /what/ it says.
+- =obsE2only= :: "was the record in the second entry still there when the job
+  directory was acquired?"
+- =obsE2empty=, =obsE1empty= :: "was this slot (e1 or e2) empty when the
+  directory was acquired?"
 
 ** Hypothesis one: Alice printed
 
-If Alice really did submit her job, how likely is it that Bob's
-deletion record is still sitting in the second entry when the job
-directory is acquired? We leave dispute 2 open (=d2=0=), so the model
-still contains a genuine scheduler choice. Yet the two bounds below
-coincide, because whether Alice's job printed or was cancelled touches
-only the first entry, never the second: the facet is invariant under
-the one choice the world leaves open.
+If Alice really did submit her job, how likely is it that the examiners find
+the directory as they did, Bob's deletion records in both entries? [fn:1]
 
 #+name: bare-q1
 #+begin_src sh :session none :results output :noweb yes
 ../.venv/bin/python <<'PY'
 <<plain-storm-helper>>
 
-for prop_name in ("obsE2only_min", "obsE2only_max"):
-    ask("d1=1,d2=0,delta=1/1000,q=199/200", prop_name)
+for prop_name in ("obsE1andE2_min", "obsE1andE2_max"):
+    ask("w=1,delta=1/1000,q=199/200", prop_name)
 PY
 #+end_src
 
 #+RESULTS: bare-q1
-: d1=1,d2=0,delta=1/1000,q=199/200  obsE2only_min  Pmin=? [F "obsE2only"]  =  199/200
-: d1=1,d2=0,delta=1/1000,q=199/200  obsE2only_max  Pmax=? [F "obsE2only"]  =  199/200
-The value is exactly the instantiated survival rate =q=: in this world
-Bob's record certainly reaches the second slot, and the only open
-question is whether it survives housekeeping.
+: w=1,delta=1/1000,q=199/200  obsE1andE2_min  Pmin=? [F "obsE1andE2"]  =  198801/200000
+: w=1,delta=1/1000,q=199/200  obsE1andE2_max  Pmax=? [F "obsE1andE2"]  =  198801/200000
+
+The value is =(1-delta)*q=: Alice's job holds =e1=, so Bob's first job
+certainly lands in =e2=; his second job must reuse =e1= rather than misfile
+(=1-delta=); and both records must survive housekeeping (=q=).
 
 ** Hypothesis two: Alice never printed
 
-If Alice never submitted anything at all, the second entry can only be
-reached when the printer misfiles Bob's second job, and the record
-must then still survive housekeeping.
+If Alice never submitted any print job at all, Bob's first job takes
+=e1=, and the second entry is reached only when the printer misfiles
+his second job; both records must then still survive housekeeping.
 
 #+name: bare-q2
 #+begin_src sh :session none :results output :noweb yes
 ../.venv/bin/python <<'PY'
 <<plain-storm-helper>>
 
-for prop_name in ("obsE2only_min", "obsE2only_max"):
-    ask("d1=2,d2=0,delta=1/1000,q=199/200", prop_name)
+for prop_name in ("obsE1andE2_min", "obsE1andE2_max"):
+    ask("w=2,delta=1/1000,q=199/200", prop_name)
 PY
 #+end_src
 
 #+RESULTS: bare-q2
-: d1=2,d2=0,delta=1/1000,q=199/200  obsE2only_min  Pmin=? [F "obsE2only"]  =  199/200000
-: d1=2,d2=0,delta=1/1000,q=199/200  obsE2only_max  Pmax=? [F "obsE2only"]  =  199/200000
-Both numbers are exactly a thousand times smaller than their
-counterparts above: =delta * q= against =q=. The survival factor is
-the same =q= in both worlds, because it is the same spooler.
+: w=2,delta=1/1000,q=199/200  obsE1andE2_min  Pmin=? [F "obsE1andE2"]  =  199/200000
+: w=2,delta=1/1000,q=199/200  obsE1andE2_max  Pmax=? [F "obsE1andE2"]  =  199/200000
 
-** Forming the LR bounds
+The value is =delta*q=. The survival factor is the same =q= in both
+worlds, because it is the same spooler.
 
-In this setting, the likelihood ratio is reported through its two bounds
-=LR^min= and =LR^max= (def. elrbounds), a meta-property assembled from
-four separate queries, in two separate worlds, afterwards, outside the
-checker. The block below re-asks the same four queries, binds the
-answers, and performs the two cross-world divisions in the open: no
-number in its output is typed in.
+** Forming the LR
+
+The likelihood ratio is reported through its two bounds =LR^min= and
+=LR^max= (def. elrbounds). The meta-property is assembled from four
+separate queries, in two separate worlds.
 
 #+name: bare-assembly
 #+begin_src sh :session none :results output :noweb yes
 ../.venv/bin/python <<'PY'
 <<plain-storm-helper>>
 
-pmin_sub = ask("d1=1,d2=0,delta=1/1000,q=199/200", "obsE2only_min")
-pmax_sub = ask("d1=1,d2=0,delta=1/1000,q=199/200", "obsE2only_max")
-pmin_skip = ask("d1=2,d2=0,delta=1/1000,q=199/200", "obsE2only_min")
-pmax_skip = ask("d1=2,d2=0,delta=1/1000,q=199/200", "obsE2only_max")
+pmin_sub = ask("w=1,delta=1/1000,q=199/200", "obsE1andE2_min")
+pmax_sub = ask("w=1,delta=1/1000,q=199/200", "obsE1andE2_max")
+pmin_skip = ask("w=2,delta=1/1000,q=199/200", "obsE1andE2_min")
+pmax_skip = ask("w=2,delta=1/1000,q=199/200", "obsE1andE2_max")
 
 # The cross-world assembly of the LR bounds (def. elrbounds), the one place
 # separately optimized probabilities get divided.
 lr_min, lr_max = pmin_sub / pmax_skip, pmax_sub / pmin_skip
 
 print()
-print(f"Alice printed       (d1=1):  p^min = {pmin_sub}   p^max = {pmax_sub}")
-print(f"Alice never printed (d1=2):  p^min = {pmin_skip}   p^max = {pmax_skip}")
+print(f"Alice printed       (w=1):  p^min = {pmin_sub}   p^max = {pmax_sub}")
+print(f"Alice never printed (w=2):  p^min = {pmin_skip}   p^max = {pmax_skip}")
 print()
 print(f"LR^min = p^min_sub_A / p^max_skip_A = ({pmin_sub}) / ({pmax_skip}) = {lr_min}")
 print(f"LR^max = p^max_sub_A / p^min_skip_A = ({pmax_sub}) / ({pmin_skip}) = {lr_max}")
@@ -281,173 +264,92 @@ PY
 
 #+RESULTS: bare-assembly
 #+begin_example
-d1=1,d2=0,delta=1/1000,q=199/200  obsE2only_min  Pmin=? [F "obsE2only"]  =  199/200
-d1=1,d2=0,delta=1/1000,q=199/200  obsE2only_max  Pmax=? [F "obsE2only"]  =  199/200
-d1=2,d2=0,delta=1/1000,q=199/200  obsE2only_min  Pmin=? [F "obsE2only"]  =  199/200000
-d1=2,d2=0,delta=1/1000,q=199/200  obsE2only_max  Pmax=? [F "obsE2only"]  =  199/200000
+w=1,delta=1/1000,q=199/200  obsE1andE2_min  Pmin=? [F "obsE1andE2"]  =  198801/200000
+w=1,delta=1/1000,q=199/200  obsE1andE2_max  Pmax=? [F "obsE1andE2"]  =  198801/200000
+w=2,delta=1/1000,q=199/200  obsE1andE2_min  Pmin=? [F "obsE1andE2"]  =  199/200000
+w=2,delta=1/1000,q=199/200  obsE1andE2_max  Pmax=? [F "obsE1andE2"]  =  199/200000
 
-Alice printed       (d1=1):  p^min = 199/200   p^max = 199/200
-Alice never printed (d1=2):  p^min = 199/200000   p^max = 199/200000
+Alice printed       (w=1):  p^min = 198801/200000   p^max = 198801/200000
+Alice never printed (w=2):  p^min = 199/200000   p^max = 199/200000
 
-LR^min = p^min_sub_A / p^max_skip_A = (199/200) / (199/200000) = 1000
-LR^max = p^max_sub_A / p^min_skip_A = (199/200) / (199/200000) = 1000
-[LR^min, LR^max] = [1000, 1000]
-                 ~ [1000.0, 1000.0]
+LR^min = p^min_sub_A / p^max_skip_A = (198801/200000) / (199/200000) = 999
+LR^max = p^max_sub_A / p^min_skip_A = (198801/200000) / (199/200000) = 999
+[LR^min, LR^max] = [999, 999]
+                 ~ [999.0, 999.0]
 #+end_example
 
-Both bounds are the same point value =1000=. The =199/200= survival factor
-appears in both worlds' numbers and divides out, so whatever the spooler's
-unknown configuration, a found record is a thousand times more probable if
-Alice printed.
+Both bounds are the same point value =999 = (1-delta)/delta=. The
+=199/200= survival factor appears in both worlds' numbers and divides
+out, so whatever the spooler's unknown configuration, the found
+directory is 999 times more probable if Alice printed.
 
 ** Changing the unknown configuration
 
-Test that claim: swap the housekeeping survival rate for its opposite
-extreme (lazy to aggressive, one character pair in the constants
-string) and re-form the ratio. The block also asks the ever-holds
-cross-check =obsE=, which makes the cancellation visible in the
-numbers: per world, =obsE2only = q * obsE=.
+Now we test that claim and swap the housekeeping survival rate for its
+opposite extreme (lazy to aggressive, one character pair in the
+constants string) and re-form the ratio.
 
 #+name: bare-qswap
 #+begin_src sh :session none :results output :noweb yes
 ../.venv/bin/python <<'PY'
 <<plain-storm-helper>>
 
-n = ask("d1=1,d2=0,delta=1/1000,q=1/200", "obsE2only_max")
-d = ask("d1=2,d2=0,delta=1/1000,q=1/200", "obsE2only_max")
-ever_n = ask("d1=1,d2=0,delta=1/1000,q=1/200", "obsE_max")
-ever_d = ask("d1=2,d2=0,delta=1/1000,q=1/200", "obsE_max")
+n = ask("w=1,delta=1/1000,q=1/200", "obsE1andE2_max")
+d = ask("w=2,delta=1/1000,q=1/200", "obsE1andE2_max")
 print()
 print(f"LR = ({n}) / ({d}) = {n / d}")
-print(f"obsE2only = q * obsE in both worlds: {n} = (1/200) * {ever_n}, {d} = (1/200) * {ever_d}")
 PY
 #+end_src
 
 #+RESULTS: bare-qswap
-#+begin_example
-d1=1,d2=0,delta=1/1000,q=1/200  obsE2only_max  Pmax=? [F "obsE2only"]  =  1/200
-d1=2,d2=0,delta=1/1000,q=1/200  obsE2only_max  Pmax=? [F "obsE2only"]  =  1/200000
-d1=1,d2=0,delta=1/1000,q=1/200  obsE_max  Pmax=? [F "obsE"]  =  1
-d1=2,d2=0,delta=1/1000,q=1/200  obsE_max  Pmax=? [F "obsE"]  =  1/1000
+: w=1,delta=1/1000,q=1/200  obsE1andE2_max  Pmax=? [F "obsE1andE2"]  =  999/200000
+: w=2,delta=1/1000,q=1/200  obsE1andE2_max  Pmax=? [F "obsE1andE2"]  =  1/200000
+: 
+: LR = (999/200000) / (1/200000) = 999
 
-LR = (1/200) / (1/200000) = 1000
-obsE2only = q * obsE in both worlds: 1/200 = (1/200) * 1, 1/200000 = (1/200) * 1/1000
-#+end_example
-
-Same =1000=, at a survival rate 199 times smaller. The record was
-written before housekeeping ever ran (=obsE= is =1= versus =1/1000=,
-q-free), and the lottery multiplies both worlds by the same factor,
-which the assembly then divides out. Both probabilities are polynomials
-of degree at most one in =q= (the lottery draws once per run), so these
-two instantiation points prove the invariance for every =q= strictly
-between 0 and 1, not merely at the two values tried.
+We get the same =LR=999= at a survival rate 199 times smaller. Both
+records were written before housekeeping ever ran.
 
 ** Turning delta to zero
 
-Keep the same question and the same two worlds, and change a single
-character in the constants string: what happens if the printer never
-misfiles a job into the second entry at all?
+We now keep the same question and set =delta= to 0. This will answer
+the question what happens if the printer never misfiles a job into the
+second entry at all?
 
 #+name: bare-delta0
 #+begin_src sh :session none :results output :noweb yes
 ../.venv/bin/python <<'PY'
 <<plain-storm-helper>>
 
-for prop_name in ("obsE2only_min", "obsE2only_max"):
-    for consts in ("d1=1,d2=0,delta=0,q=199/200", "d1=2,d2=0,delta=0,q=199/200"):
+for prop_name in ("obsE1andE2_min", "obsE1andE2_max"):
+    for consts in ("w=1,delta=0,q=199/200", "w=2,delta=0,q=199/200"):
         ask(consts, prop_name)
 PY
 #+end_src
 
 #+RESULTS: bare-delta0
-: d1=1,d2=0,delta=0,q=199/200  obsE2only_min  Pmin=? [F "obsE2only"]  =  199/200
-: d1=2,d2=0,delta=0,q=199/200  obsE2only_min  Pmin=? [F "obsE2only"]  =  0
-: d1=1,d2=0,delta=0,q=199/200  obsE2only_max  Pmax=? [F "obsE2only"]  =  199/200
-: d1=2,d2=0,delta=0,q=199/200  obsE2only_max  Pmax=? [F "obsE2only"]  =  0
-The =skip_A= world can no longer produce the record at all:
-=p^max_{skip_A,E} = 0=, so both LR bounds take def. elrbounds'
-zero-denominator case, =+infinity=. The competing story is refuted
-outright, and the boolean notion of sufficient evidence is recovered as
-the =delta=0= corner. (The model stays E-relevant, def. erelevance:
-=p^max_{sub_A,E} > 0=, so evaluation is licensed at all.)
+: w=1,delta=0,q=199/200  obsE1andE2_min  Pmin=? [F "obsE1andE2"]  =  199/200
+: w=2,delta=0,q=199/200  obsE1andE2_min  Pmin=? [F "obsE1andE2"]  =  0
+: w=1,delta=0,q=199/200  obsE1andE2_max  Pmax=? [F "obsE1andE2"]  =  199/200
+: w=2,delta=0,q=199/200  obsE1andE2_max  Pmax=? [F "obsE1andE2"]  =  0
 
-** Observing the whole directory
+The =skip_A= world can no longer produce the directory at all:
+=p^max_{skip_A,E} = 0=, so both LR bounds take the zero-denominator
+case, =+infinity=. The competing hypothesis is refuted immediately,
+and the boolean notion of sufficient evidence is recovered.
 
-Every query so far has read a single entry. Suppose instead the examiner
-recovers the whole acquired directory and finds both slots holding Bob's
-record: =e1 = e2 = del_B= at =st=7=, not merely =e2=. This is a strictly
-sharper observation than =obsE2only=, so it is worth checking whether it moves the
-ratio. It is declared in =acme_case.props= as =obsE1andE2= (an inline expression
-over =e1=, =e2= and =st=, not a model label), and the block reads it by name
-and assembles the two bounds exactly as every LR above.
+** Reading only the second entry
 
-#+name: bare-full
-#+begin_src sh :session none :results output :noweb yes
-../.venv/bin/python <<'PY'
-<<plain-storm-helper>>
-
-# obsE1andE2_min/obsE1andE2_max are now named properties in acme_case.props: the whole acquired directory,
-# both entries holding Bob's record, e1=DEL_B & e2=DEL_B & st=7, sharpening obsE2only from "e2 alone"
-# to "both slots". The helper already parsed them into PROPS. Unlike the five label facets, obsE1andE2
-# is written there as an inline expression rather than a model label, so its atom is not carried
-# by the helper's properties=None build; we build with the two properties instead, which registers
-# the compound atom. Everything else reuses the PROGRAM and ENV the helper set up.
-FULL = [PROPS["obsE1andE2_min"], PROPS["obsE1andE2_max"]]
-
-def ask_full(consts):
-    mapping = stormpy.SymbolicModelDescription(PROGRAM).parse_constant_definitions(consts)
-    model = stormpy.build_sparse_exact_model(PROGRAM.define_constants(mapping), properties=FULL)
-    assert model.labeling.get_states("deadlock").number_of_set_bits() == 0
-    assert len(model.initial_states) == 1
-    vals = []
-    for prop in FULL:
-        value = Fraction(str(stormpy.model_checking(model, prop, environment=ENV).at(model.initial_states[0])))
-        print(f"{consts}  {prop.name}  {prop.raw_formula}  =  {value}")
-        vals.append(value)
-    return vals
-
-pmin_sub, pmax_sub = ask_full("d1=1,d2=0,delta=1/1000,q=199/200")
-pmin_skip, pmax_skip = ask_full("d1=2,d2=0,delta=1/1000,q=199/200")
-
-# The same cross-world assembly as every LR above (def. elrbounds); the one division of two separate probabilities.
-lr_min, lr_max = pmin_sub / pmax_skip, pmax_sub / pmin_skip
-
-print()
-print(f"e1=e2=DEL_B, whole directory (submit_A):  p^min = {pmin_sub}   p^max = {pmax_sub}")
-print(f"e1=e2=DEL_B, whole directory (skip_A):    p^min = {pmin_skip}   p^max = {pmax_skip}")
-print(f"[LR^min, LR^max] = [{lr_min}, {lr_max}]")
-print(f"obsE2only (e2 alone) gave 1000; the whole directory gives {lr_min} = (1-delta)/delta")
-PY
-#+end_src
-
-#+RESULTS: bare-full
-#+begin_example
-d1=1,d2=0,delta=1/1000,q=199/200  obsE1andE2_min  Pmin=? [F (((e1 = 4) & (e2 = 4)) & (st = 7))]  =  198801/200000
-d1=1,d2=0,delta=1/1000,q=199/200  obsE1andE2_max  Pmax=? [F (((e1 = 4) & (e2 = 4)) & (st = 7))]  =  198801/200000
-d1=2,d2=0,delta=1/1000,q=199/200  obsE1andE2_min  Pmin=? [F (((e1 = 4) & (e2 = 4)) & (st = 7))]  =  199/200000
-d1=2,d2=0,delta=1/1000,q=199/200  obsE1andE2_max  Pmax=? [F (((e1 = 4) & (e2 = 4)) & (st = 7))]  =  199/200000
-
-e1=e2=DEL_B, whole directory (submit_A):  p^min = 198801/200000   p^max = 198801/200000
-e1=e2=DEL_B, whole directory (skip_A):    p^min = 199/200000   p^max = 199/200000
-[LR^min, LR^max] = [999, 999]
-obsE2only (e2 alone) gave 1000; the whole directory gives 999 = (1-delta)/delta
-#+end_example
-
-The ratio is =999=, not the =1000= that =obsE2only= gave. Seeing the whole directory
-makes the evidence slightly weaker, and the misfile rate =delta= is exactly why.
-In the =skip_A= world nothing moves: the only way Bob's record reaches =e2= at
-all is the =delta= misfile of his second job, and that same path leaves his
-first record in =e1=, so the =e2=-only reading and the whole-directory reading
-are both =delta*q=. In the =submit_A= world they part. =e2= alone holds with
-probability =q=, because Bob's first job prints there whatever Alice did; but
-the full directory also needs Bob's second job to reuse =e1= and overwrite
-Alice's slot, which happens with probability =1-delta=. So the numerator falls
-from =q= to =(1-delta)*q= while the denominator stays =delta*q=, and the ratio
-drops from =1/delta= to =(1-delta)/delta=. The extra clause =e1=del_B= rules out
-the misfile path that =obsE2only= tolerates, and pays a factor =1-delta= for it. The
-=q= factor still cancels, so this holds at every housekeeping rate; and at
-=delta=0= the =skip_A= denominator is again zero, so the whole-directory reading
-refutes the competing story outright, exactly as =obsE2only= does.
+The paper's table also reports the second entry on its own, =obsE2only=
+(=e2=DEL_B= at acquisition, =e1= ignored). Dropping the =e1= clause changes
+only the =submit_A= side: there =e2= holds Bob's record whenever his first
+job printed into it, whether or not his second job later misfiles, so
+=p_{sub_A}= rises from =(1-delta)*q= to =q= (=199/200=). In the =skip_A=
+world the misfile is the only way into =e2= and it leaves Bob's first record
+in =e1= anyway, so =p_{skip_A}= stays =delta*q=. The ratio becomes
+=1/delta = 1000= instead of =999=, still the same at every =q=, and at
+=delta=0= it is again unbounded. The four values per row are printed by the
+table block below.
 
 ** Asking what absence proves
 
@@ -463,22 +365,22 @@ this is the row where q does not cancel:
 ../.venv/bin/python <<'PY'
 <<plain-storm-helper>>
 
-for consts in ("d1=1,d2=0,delta=1/1000,q=199/200", "d1=2,d2=0,delta=1/1000,q=199/200",
-               "d1=1,d2=0,delta=1/1000,q=1/200", "d1=2,d2=0,delta=1/1000,q=1/200"):
+for consts in ("w=1,delta=1/1000,q=199/200", "w=2,delta=1/1000,q=199/200",
+               "w=1,delta=1/1000,q=1/200", "w=2,delta=1/1000,q=1/200"):
     for prop_name in ("obsE2empty_min", "obsE2empty_max"):
         ask(consts, prop_name)
 PY
 #+end_src
 
 #+RESULTS: bare-obsE2empty
-: d1=1,d2=0,delta=1/1000,q=199/200  obsE2empty_min  Pmin=? [F "obsE2empty"]  =  1/200
-: d1=1,d2=0,delta=1/1000,q=199/200  obsE2empty_max  Pmax=? [F "obsE2empty"]  =  1/200
-: d1=2,d2=0,delta=1/1000,q=199/200  obsE2empty_min  Pmin=? [F "obsE2empty"]  =  199801/200000
-: d1=2,d2=0,delta=1/1000,q=199/200  obsE2empty_max  Pmax=? [F "obsE2empty"]  =  199801/200000
-: d1=1,d2=0,delta=1/1000,q=1/200  obsE2empty_min  Pmin=? [F "obsE2empty"]  =  199/200
-: d1=1,d2=0,delta=1/1000,q=1/200  obsE2empty_max  Pmax=? [F "obsE2empty"]  =  199/200
-: d1=2,d2=0,delta=1/1000,q=1/200  obsE2empty_min  Pmin=? [F "obsE2empty"]  =  199999/200000
-: d1=2,d2=0,delta=1/1000,q=1/200  obsE2empty_max  Pmax=? [F "obsE2empty"]  =  199999/200000
+: w=1,delta=1/1000,q=199/200  obsE2empty_min  Pmin=? [F "obsE2empty"]  =  1/200
+: w=1,delta=1/1000,q=199/200  obsE2empty_max  Pmax=? [F "obsE2empty"]  =  1/200
+: w=2,delta=1/1000,q=199/200  obsE2empty_min  Pmin=? [F "obsE2empty"]  =  199801/200000
+: w=2,delta=1/1000,q=199/200  obsE2empty_max  Pmax=? [F "obsE2empty"]  =  199801/200000
+: w=1,delta=1/1000,q=1/200  obsE2empty_min  Pmin=? [F "obsE2empty"]  =  199/200
+: w=1,delta=1/1000,q=1/200  obsE2empty_max  Pmax=? [F "obsE2empty"]  =  199/200
+: w=2,delta=1/1000,q=1/200  obsE2empty_min  Pmin=? [F "obsE2empty"]  =  199999/200000
+: w=2,delta=1/1000,q=1/200  obsE2empty_max  Pmax=? [F "obsE2empty"]  =  199999/200000
 
 Per q the values are points: =1 - q= in the world where Alice
 submitted (Bob's second job certainly went there, so the slot is empty
@@ -493,18 +395,18 @@ genuinely different ratios.
 ../.venv/bin/python <<'PY'
 <<plain-storm-helper>>
 
-pmin_sub = ask("d1=1,d2=0,delta=1/1000,q=199/200", "obsE2empty_min")
-pmax_sub = ask("d1=1,d2=0,delta=1/1000,q=199/200", "obsE2empty_max")
-pmin_skip = ask("d1=2,d2=0,delta=1/1000,q=199/200", "obsE2empty_min")
-pmax_skip = ask("d1=2,d2=0,delta=1/1000,q=199/200", "obsE2empty_max")
+pmin_sub = ask("w=1,delta=1/1000,q=199/200", "obsE2empty_min")
+pmax_sub = ask("w=1,delta=1/1000,q=199/200", "obsE2empty_max")
+pmin_skip = ask("w=2,delta=1/1000,q=199/200", "obsE2empty_min")
+pmax_skip = ask("w=2,delta=1/1000,q=199/200", "obsE2empty_max")
 
 # The cross-world assembly of the LR bounds (def. elrbounds), the one place
 # separately optimized probabilities get divided.
 lr_min, lr_max = pmin_sub / pmax_skip, pmax_sub / pmin_skip
 
 print()
-print(f"Alice submitted (d1=1):  p^min = {pmin_sub}   p^max = {pmax_sub}")
-print(f"Alice skipped   (d1=2):  p^min = {pmin_skip}   p^max = {pmax_skip}")
+print(f"Alice submitted (w=1):  p^min = {pmin_sub}   p^max = {pmax_sub}")
+print(f"Alice skipped   (w=2):  p^min = {pmin_skip}   p^max = {pmax_skip}")
 print()
 print(f"LR^min = p^min_sub_A / p^max_skip_A = ({pmin_sub}) / ({pmax_skip}) = {lr_min}")
 print(f"LR^max = p^max_sub_A / p^min_skip_A = ({pmax_sub}) / ({pmin_skip}) = {lr_max}")
@@ -514,13 +416,13 @@ PY
 
 #+RESULTS: bare-obsE2empty-assembly
 #+begin_example
-d1=1,d2=0,delta=1/1000,q=199/200  obsE2empty_min  Pmin=? [F "obsE2empty"]  =  1/200
-d1=1,d2=0,delta=1/1000,q=199/200  obsE2empty_max  Pmax=? [F "obsE2empty"]  =  1/200
-d1=2,d2=0,delta=1/1000,q=199/200  obsE2empty_min  Pmin=? [F "obsE2empty"]  =  199801/200000
-d1=2,d2=0,delta=1/1000,q=199/200  obsE2empty_max  Pmax=? [F "obsE2empty"]  =  199801/200000
+w=1,delta=1/1000,q=199/200  obsE2empty_min  Pmin=? [F "obsE2empty"]  =  1/200
+w=1,delta=1/1000,q=199/200  obsE2empty_max  Pmax=? [F "obsE2empty"]  =  1/200
+w=2,delta=1/1000,q=199/200  obsE2empty_min  Pmin=? [F "obsE2empty"]  =  199801/200000
+w=2,delta=1/1000,q=199/200  obsE2empty_max  Pmax=? [F "obsE2empty"]  =  199801/200000
 
-Alice submitted (d1=1):  p^min = 1/200   p^max = 1/200
-Alice skipped   (d1=2):  p^min = 199801/200000   p^max = 199801/200000
+Alice submitted (w=1):  p^min = 1/200   p^max = 1/200
+Alice skipped   (w=2):  p^min = 199801/200000   p^max = 199801/200000
 
 LR^min = p^min_sub_A / p^max_skip_A = (1/200) / (199801/200000) = 1000/199801
 LR^max = p^max_sub_A / p^min_skip_A = (1/200) / (199801/200000) = 1000/199801
@@ -540,8 +442,9 @@ gives the same ratio at every =q=; a missing one gives much less, and
 
 ** What the unresolved dispute does
 
-Every row so far read the second slot, which the nested dispute never
-touches. Read the first slot instead (found empty at acquisition) and
+Every row so far was invariant under the nested dispute: Alice's entry
+=e1= is reused by Bob's second job either way, and the second slot is never
+touched by it. Read the first slot instead (found empty at acquisition) and
 leave dispute 2 open in the =submit_A= world: whether Alice's job
 printed (leaving her deletion record in =e1=) or was cancelled
 (leaving =e1= empty) now genuinely matters to the evidence, and the
@@ -554,18 +457,18 @@ unresolved, not an unknown device configuration.
 ../.venv/bin/python <<'PY'
 <<plain-storm-helper>>
 
-pmin_sub = ask("d1=1,d2=0,delta=1/1000,q=199/200", "obsE1empty_min")
-pmax_sub = ask("d1=1,d2=0,delta=1/1000,q=199/200", "obsE1empty_max")
-pmin_skip = ask("d1=2,d2=0,delta=1/1000,q=199/200", "obsE1empty_min")
-pmax_skip = ask("d1=2,d2=0,delta=1/1000,q=199/200", "obsE1empty_max")
+pmin_sub = ask("w=1,delta=1/1000,q=199/200", "obsE1empty_min")
+pmax_sub = ask("w=1,delta=1/1000,q=199/200", "obsE1empty_max")
+pmin_skip = ask("w=2,delta=1/1000,q=199/200", "obsE1empty_min")
+pmax_skip = ask("w=2,delta=1/1000,q=199/200", "obsE1empty_max")
 
 # The cross-world assembly of the LR bounds (def. elrbounds), the one place
 # separately optimized probabilities get divided.
 lr_min, lr_max = pmin_sub / pmax_skip, pmax_sub / pmin_skip
 
 print()
-print(f"Alice submitted, dispute 2 left open (d1=1,d2=0):  p^min = {pmin_sub}   p^max = {pmax_sub}")
-print(f"Alice skipped                        (d1=2,d2=0):  p^min = {pmin_skip}   p^max = {pmax_skip}")
+print(f"Alice submitted, dispute 2 left open (w=1):  p^min = {pmin_sub}   p^max = {pmax_sub}")
+print(f"Alice skipped                        (w=2):  p^min = {pmin_skip}   p^max = {pmax_skip}")
 print()
 print(f"LR^min = p^min_sub_A / p^max_skip_A = ({pmin_sub}) / ({pmax_skip}) = {lr_min}")
 print(f"LR^max = p^max_sub_A / p^min_skip_A = ({pmax_sub}) / ({pmin_skip}) = {lr_max}")
@@ -577,13 +480,13 @@ PY
 
 #+RESULTS: bare-obsE1empty
 #+begin_example
-d1=1,d2=0,delta=1/1000,q=199/200  obsE1empty_min  Pmin=? [F "obsE1empty"]  =  1/200
-d1=1,d2=0,delta=1/1000,q=199/200  obsE1empty_max  Pmax=? [F "obsE1empty"]  =  1199/200000
-d1=2,d2=0,delta=1/1000,q=199/200  obsE1empty_min  Pmin=? [F "obsE1empty"]  =  1/200
-d1=2,d2=0,delta=1/1000,q=199/200  obsE1empty_max  Pmax=? [F "obsE1empty"]  =  1/200
+w=1,delta=1/1000,q=199/200  obsE1empty_min  Pmin=? [F "obsE1empty"]  =  1/200
+w=1,delta=1/1000,q=199/200  obsE1empty_max  Pmax=? [F "obsE1empty"]  =  1199/200000
+w=2,delta=1/1000,q=199/200  obsE1empty_min  Pmin=? [F "obsE1empty"]  =  1/200
+w=2,delta=1/1000,q=199/200  obsE1empty_max  Pmax=? [F "obsE1empty"]  =  1/200
 
-Alice submitted, dispute 2 left open (d1=1,d2=0):  p^min = 1/200   p^max = 1199/200000
-Alice skipped                        (d1=2,d2=0):  p^min = 1/200   p^max = 1/200
+Alice submitted, dispute 2 left open (w=1):  p^min = 1/200   p^max = 1199/200000
+Alice skipped                        (w=2):  p^min = 1/200   p^max = 1/200
 
 LR^min = p^min_sub_A / p^max_skip_A = (1/200) / (1/200) = 1
 LR^max = p^max_sub_A / p^min_skip_A = (1199/200000) / (1/200) = 1199/1000
@@ -605,16 +508,16 @@ mechanism rather than evidential power.
 
 ** The four shapes
 
-| what you ask, and with which constants     | the four numbers (p^min/p^max per world)      | what comes out                              |
-|--------------------------------------------+-----------------------------------------------+---------------------------------------------|
-| =obsE2only=, =delta=1/1000=, either =q=         | 199/200, 199/200, 199/200000, 199/200000      | the point value =1000=, at every =q=        |
-| =obsE2only=, =delta=0=                          | 199/200, 199/200, 0, 0                        | unbounded, the =skip_A= story refuted       |
-| =obsE2empty=, =delta=1/1000=, =q=199/200=        | 1/200, 1/200, 199801/200000, 199801/200000    | the point value =1000/199801=, q-dependent  |
-| =obsE1empty=, =delta=1/1000=, =q=199/200=, =d2= free | 1/200, 1199/200000, 1/200, 1/200         | =[1, 1199/1000]=                            |
+| what you ask, and with which constants                    | the four numbers (p^min/p^max per world)          | what comes out                              |
+|-----------------------------------------------------------+---------------------------------------------------+---------------------------------------------|
+| =obsE1andE2=, =delta=1/1000=, =q=199/200=                 | 198801/200000, 198801/200000, 199/200000, 199/200000 | the point value =999=, at every =q=      |
+| =obsE1andE2=, =delta=0=                                   | 199/200, 199/200, 0, 0                            | unbounded, the =skip_A= story refuted       |
+| =obsE2empty=, =delta=1/1000=, =q=199/200=                 | 1/200, 1/200, 199801/200000, 199801/200000        | the point value =1000/199801=, q-dependent  |
+| =obsE1empty=, =delta=1/1000=, =q=199/200=, dispute 2 open | 1/200, 1199/200000, 1/200, 1/200                  | =[1, 1199/1000]=                            |
 
 A point value arises when nothing the model leaves open can affect the
 answer, here even with a choice still present, because the facet is
-invariant under it; for the found record the point is moreover the
+invariant under it; for the found directory the point is moreover the
 same at every =q=, because the shared survival factor cancels, while
 for the absent record it genuinely moves with =q=. An unbounded ratio
 is a different verdict altogether, a refutation, not just a very large
@@ -637,8 +540,8 @@ which writes the appendix table =build/tables/acme_case_models_table.tex= (\cref
 ../.venv/bin/python <<'PY'
 <<plain-storm-helper>>
 
-for consts in ("d1=1,d2=0,delta=1/1000,q=199/200", "d1=2,d2=0,delta=1/1000,q=199/200",
-               "d1=1,d2=0,delta=0,q=199/200", "d1=2,d2=0,delta=0,q=199/200"):
+for consts in ("w=1,delta=1/1000,q=199/200", "w=2,delta=1/1000,q=199/200",
+               "w=1,delta=0,q=199/200", "w=2,delta=0,q=199/200"):
     mapping = stormpy.SymbolicModelDescription(PROGRAM).parse_constant_definitions(consts)
     model = stormpy.build_sparse_exact_model(PROGRAM.define_constants(mapping), properties=None)
     print(f"{consts}  states={model.nr_states} choices={model.nr_choices} transitions={model.nr_transitions}")
@@ -646,10 +549,10 @@ PY
 #+end_src
 
 #+RESULTS: bench-sizes
-: d1=1,d2=0,delta=1/1000,q=199/200  states=17 choices=18 transitions=23
-: d1=2,d2=0,delta=1/1000,q=199/200  states=12 choices=12 transitions=15
-: d1=1,d2=0,delta=0,q=199/200  states=11 choices=12 transitions=13
-: d1=2,d2=0,delta=0,q=199/200  states=9 choices=9 transitions=10
+: w=1,delta=1/1000,q=199/200  states=17 choices=18 transitions=23
+: w=2,delta=1/1000,q=199/200  states=12 choices=12 transitions=15
+: w=1,delta=0,q=199/200  states=11 choices=12 transitions=13
+: w=2,delta=0,q=199/200  states=9 choices=9 transitions=10
 
 
 * Table Generation
@@ -671,20 +574,20 @@ import calc_lr_interval as lr_interval
 # the paper's names (acq = found at acquisition, abs = absence) and appear only as row comments. The paper tabulates
 # these six rows: the whole acquired directory first, then the e2-only reading, and the absence
 # facets. Every row shares the same world pair, sub_A vs skip_A, stated once in the caption. The
-# obsE1empty row's target world additionally leaves dispute 2 free (d2=0).
+# obsE1empty row's target world additionally leaves dispute 2 open (it carries no selector).
 ROWS = (
     ("acqE1E2@1/1000,q=199/200", "obsE1andE2", "1/1000", "199/200",
-     "d1=1,d2=0,delta=1/1000,q=199/200", "d1=2,d2=0,delta=1/1000,q=199/200"),
+     "w=1,delta=1/1000,q=199/200", "w=2,delta=1/1000,q=199/200"),
     ("acqE@1/1000,q=199/200", "obsE2only", "1/1000", "199/200",
-     "d1=1,d2=0,delta=1/1000,q=199/200", "d1=2,d2=0,delta=1/1000,q=199/200"),
+     "w=1,delta=1/1000,q=199/200", "w=2,delta=1/1000,q=199/200"),
     ("acqE@0,q=199/200", "obsE2only", "0", "199/200",
-     "d1=1,d2=0,delta=0,q=199/200", "d1=2,d2=0,delta=0,q=199/200"),
+     "w=1,delta=0,q=199/200", "w=2,delta=0,q=199/200"),
     ("absE@1/1000,q=199/200", "obsE2empty", "1/1000", "199/200",
-     "d1=1,d2=0,delta=1/1000,q=199/200", "d1=2,d2=0,delta=1/1000,q=199/200"),
+     "w=1,delta=1/1000,q=199/200", "w=2,delta=1/1000,q=199/200"),
     ("absE@1/1000,q=1/200", "obsE2empty", "1/1000", "1/200",
-     "d1=1,d2=0,delta=1/1000,q=1/200", "d1=2,d2=0,delta=1/1000,q=1/200"),
+     "w=1,delta=1/1000,q=1/200", "w=2,delta=1/1000,q=1/200"),
     ("absEp@1/1000,q=199/200", "obsE1empty", "1/1000", "199/200",
-     "d1=1,d2=0,delta=1/1000,q=199/200", "d1=2,d2=0,delta=1/1000,q=199/200"),
+     "w=1,delta=1/1000,q=199/200", "w=2,delta=1/1000,q=199/200"),
 )
 
 # The evidence predicate for each facet, typeset with the paper's \id macro to match the
@@ -702,22 +605,6 @@ FACET_EVIDENCE = {
 # exact rationals, never an approximation).
 DELTA_TEXT = {"1/1000": r"$10^{-3}$", "0": "$0$"}
 Q_TEXT = {"199/200": r"$\frac{199}{200}$", "1/200": r"$\frac{1}{200}$"}
-
-
-def ask_facet(consts, prop_name):
-    # obsE1andE2 is an inline expression in acme_case.props, not a model label, so the helper's
-    # properties=None build does not carry its atom (see bare-full). Build with that property
-    # instead; every other facet goes through the helper's ask.
-    if not prop_name.startswith("obsE1andE2"):
-        return ask(consts, prop_name)
-    prop = PROPS[prop_name]
-    mapping = stormpy.SymbolicModelDescription(PROGRAM).parse_constant_definitions(consts)
-    model = stormpy.build_sparse_exact_model(PROGRAM.define_constants(mapping), properties=[prop])
-    assert model.labeling.get_states("deadlock").number_of_set_bits() == 0
-    assert len(model.initial_states) == 1
-    value = Fraction(str(stormpy.model_checking(model, prop, environment=ENV).at(model.initial_states[0])))
-    print(f"{consts}  {prop_name}  {prop.raw_formula}  =  {value}")
-    return value
 
 
 def _is_pow10(n):
@@ -778,10 +665,10 @@ def _render_support(verdict):
 
 lines = []
 for row_key, stem, delta_str, q_str, tconsts, cconsts in ROWS:
-    n_min = ask_facet(tconsts, f"{stem}_min")
-    n_max = ask_facet(tconsts, f"{stem}_max")
-    d_min = ask_facet(cconsts, f"{stem}_min")
-    d_max = ask_facet(cconsts, f"{stem}_max")
+    n_min = ask(tconsts, f"{stem}_min")
+    n_max = ask(tconsts, f"{stem}_max")
+    d_min = ask(cconsts, f"{stem}_min")
+    d_max = ask(cconsts, f"{stem}_max")
     verdict = lr_interval.assemble_lr(n_min, n_max, d_min, d_max)
     cells = (
         FACET_EVIDENCE[stem],
@@ -827,30 +714,30 @@ PY
 
 #+RESULTS: paper-table
 #+begin_example
-d1=1,d2=0,delta=1/1000,q=199/200  obsE1andE2_min  Pmin=? [F (((e1 = 4) & (e2 = 4)) & (st = 7))]  =  198801/200000
-d1=1,d2=0,delta=1/1000,q=199/200  obsE1andE2_max  Pmax=? [F (((e1 = 4) & (e2 = 4)) & (st = 7))]  =  198801/200000
-d1=2,d2=0,delta=1/1000,q=199/200  obsE1andE2_min  Pmin=? [F (((e1 = 4) & (e2 = 4)) & (st = 7))]  =  199/200000
-d1=2,d2=0,delta=1/1000,q=199/200  obsE1andE2_max  Pmax=? [F (((e1 = 4) & (e2 = 4)) & (st = 7))]  =  199/200000
-d1=1,d2=0,delta=1/1000,q=199/200  obsE2only_min  Pmin=? [F "obsE2only"]  =  199/200
-d1=1,d2=0,delta=1/1000,q=199/200  obsE2only_max  Pmax=? [F "obsE2only"]  =  199/200
-d1=2,d2=0,delta=1/1000,q=199/200  obsE2only_min  Pmin=? [F "obsE2only"]  =  199/200000
-d1=2,d2=0,delta=1/1000,q=199/200  obsE2only_max  Pmax=? [F "obsE2only"]  =  199/200000
-d1=1,d2=0,delta=0,q=199/200  obsE2only_min  Pmin=? [F "obsE2only"]  =  199/200
-d1=1,d2=0,delta=0,q=199/200  obsE2only_max  Pmax=? [F "obsE2only"]  =  199/200
-d1=2,d2=0,delta=0,q=199/200  obsE2only_min  Pmin=? [F "obsE2only"]  =  0
-d1=2,d2=0,delta=0,q=199/200  obsE2only_max  Pmax=? [F "obsE2only"]  =  0
-d1=1,d2=0,delta=1/1000,q=199/200  obsE2empty_min  Pmin=? [F "obsE2empty"]  =  1/200
-d1=1,d2=0,delta=1/1000,q=199/200  obsE2empty_max  Pmax=? [F "obsE2empty"]  =  1/200
-d1=2,d2=0,delta=1/1000,q=199/200  obsE2empty_min  Pmin=? [F "obsE2empty"]  =  199801/200000
-d1=2,d2=0,delta=1/1000,q=199/200  obsE2empty_max  Pmax=? [F "obsE2empty"]  =  199801/200000
-d1=1,d2=0,delta=1/1000,q=1/200  obsE2empty_min  Pmin=? [F "obsE2empty"]  =  199/200
-d1=1,d2=0,delta=1/1000,q=1/200  obsE2empty_max  Pmax=? [F "obsE2empty"]  =  199/200
-d1=2,d2=0,delta=1/1000,q=1/200  obsE2empty_min  Pmin=? [F "obsE2empty"]  =  199999/200000
-d1=2,d2=0,delta=1/1000,q=1/200  obsE2empty_max  Pmax=? [F "obsE2empty"]  =  199999/200000
-d1=1,d2=0,delta=1/1000,q=199/200  obsE1empty_min  Pmin=? [F "obsE1empty"]  =  1/200
-d1=1,d2=0,delta=1/1000,q=199/200  obsE1empty_max  Pmax=? [F "obsE1empty"]  =  1199/200000
-d1=2,d2=0,delta=1/1000,q=199/200  obsE1empty_min  Pmin=? [F "obsE1empty"]  =  1/200
-d1=2,d2=0,delta=1/1000,q=199/200  obsE1empty_max  Pmax=? [F "obsE1empty"]  =  1/200
+w=1,delta=1/1000,q=199/200  obsE1andE2_min  Pmin=? [F "obsE1andE2"]  =  198801/200000
+w=1,delta=1/1000,q=199/200  obsE1andE2_max  Pmax=? [F "obsE1andE2"]  =  198801/200000
+w=2,delta=1/1000,q=199/200  obsE1andE2_min  Pmin=? [F "obsE1andE2"]  =  199/200000
+w=2,delta=1/1000,q=199/200  obsE1andE2_max  Pmax=? [F "obsE1andE2"]  =  199/200000
+w=1,delta=1/1000,q=199/200  obsE2only_min  Pmin=? [F "obsE2only"]  =  199/200
+w=1,delta=1/1000,q=199/200  obsE2only_max  Pmax=? [F "obsE2only"]  =  199/200
+w=2,delta=1/1000,q=199/200  obsE2only_min  Pmin=? [F "obsE2only"]  =  199/200000
+w=2,delta=1/1000,q=199/200  obsE2only_max  Pmax=? [F "obsE2only"]  =  199/200000
+w=1,delta=0,q=199/200  obsE2only_min  Pmin=? [F "obsE2only"]  =  199/200
+w=1,delta=0,q=199/200  obsE2only_max  Pmax=? [F "obsE2only"]  =  199/200
+w=2,delta=0,q=199/200  obsE2only_min  Pmin=? [F "obsE2only"]  =  0
+w=2,delta=0,q=199/200  obsE2only_max  Pmax=? [F "obsE2only"]  =  0
+w=1,delta=1/1000,q=199/200  obsE2empty_min  Pmin=? [F "obsE2empty"]  =  1/200
+w=1,delta=1/1000,q=199/200  obsE2empty_max  Pmax=? [F "obsE2empty"]  =  1/200
+w=2,delta=1/1000,q=199/200  obsE2empty_min  Pmin=? [F "obsE2empty"]  =  199801/200000
+w=2,delta=1/1000,q=199/200  obsE2empty_max  Pmax=? [F "obsE2empty"]  =  199801/200000
+w=1,delta=1/1000,q=1/200  obsE2empty_min  Pmin=? [F "obsE2empty"]  =  199/200
+w=1,delta=1/1000,q=1/200  obsE2empty_max  Pmax=? [F "obsE2empty"]  =  199/200
+w=2,delta=1/1000,q=1/200  obsE2empty_min  Pmin=? [F "obsE2empty"]  =  199999/200000
+w=2,delta=1/1000,q=1/200  obsE2empty_max  Pmax=? [F "obsE2empty"]  =  199999/200000
+w=1,delta=1/1000,q=199/200  obsE1empty_min  Pmin=? [F "obsE1empty"]  =  1/200
+w=1,delta=1/1000,q=199/200  obsE1empty_max  Pmax=? [F "obsE1empty"]  =  1199/200000
+w=2,delta=1/1000,q=199/200  obsE1empty_min  Pmin=? [F "obsE1empty"]  =  1/200
+w=2,delta=1/1000,q=199/200  obsE1empty_max  Pmax=? [F "obsE1empty"]  =  1/200
 \begin{table}[h]
   \centering
   \footnotesize
@@ -882,3 +769,10 @@ paper's =\ac=/=\acp= acronym entries =LR= and =SE=, and the =booktabs= package (
 =\usepackage{booktabs}= to the preamble). The float is a single-column =table[h]=. Re-running the block above
 rewrites =acme_case_table.tex= byte for byte: the paper's numbers stay tied to this artifact, not
 to a transcript someone once copied out of it.
+
+* Footnotes
+
+[fn:1] The open choice afterward reflects nondeterminism. Yet the two
+bounds below coincide: whether Alice's job printed or was cancelled,
+her entry =e1= is free again when Bob's second job arrives, so the
+facet is invariant under the one choice the world leaves open.

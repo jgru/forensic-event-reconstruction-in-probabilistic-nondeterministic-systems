@@ -48,7 +48,7 @@ python  3.14.6
 stormpy 1.14.0
 
 == notebooks: tangle every code block to build/tangled/ and run it, checking the recorded output ==
-notebooks: 18/18 byte-identical, 2 tables match the recorded fragments (tangled to /Volumes/Store/lab/forensic-event-reconstruction-in-probabilistic-nondeterministic-systems/build/tangled)
+notebooks: 17/17 byte-identical, 2 tables match the recorded fragments (tangled to .../build/tangled)
 
 == sizes tables: write build/tables/{acme,eps}_case_models_table.tex (wall-clock, not byte-checked) ==
 wrote build/tables/acme_case_models_table.tex (4 worlds)
@@ -109,9 +109,9 @@ See [[file:models.org][models.org]] for both state graphs and a short descriptio
   competing action is refuted and the ratio is unbounded. Walked
   through in [[file:computation/eps.org][computation/eps.org]].
 - *ACME printer* (=models/acme_case.prism=, after Gladyshev and Patel, 2004). The
-  directory is read at acquisition. A deletion record in the second entry gives the
-  same ratio 1000 at every housekeeping rate, because that rate cancels between the
-  worlds. An empty entry and the unresolved-dispute row give the absence case and a
+  directory is read at acquisition. The directory as found, Bob's deletion record in
+  both entries, gives the same ratio 999 = (1-delta)/delta at every housekeeping rate,
+  because that rate cancels between the worlds (the second entry alone gives 1000). An empty entry and the unresolved-dispute row give the absence case and a
   genuine interval. Walked through in [[file:computation/acme.org][computation/acme.org]].
 
 

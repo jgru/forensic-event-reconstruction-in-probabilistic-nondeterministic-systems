@@ -2,46 +2,36 @@
 // and never by index, following eps.props's pattern. Each facet has a _min/_max pair: the two
 // scheduler-extremal queries (Pmin/Pmax) run against whichever w-world has been
 // instantiated. The same property text serves every world, so the observation is the same in
-// every world by construction, not just by promise.
+// every world by construction, not just by promise. Every facet is a label declared in
+// acme_case.prism, so a build with properties=None carries all of them.
 //
-// F "obsE" is the ever-holds reading of the found record: entry e2 eventually holds a deletion
-// record owned by Bob. It is the observation event F E of Eqs. (2) and (3) (paper Sec. 5.1) before
-// housekeeping; computation/acme.org uses it as the cross-check obsE2only = q * obsE.
+// F "obsE1andE2" is the paper's facet E: the whole acquired directory, both entries holding a
+// deletion record owned by Bob at the absorbing acquisition stage (e1=DEL_B & e2=DEL_B & st=7).
+// It is the observation event F E of Eqs. (2) and (3) (paper Sec. 5.1) that computation/acme.org
+// assesses the two hypotheses with; the LR it assembles is (1-delta)/delta = 999 at every q.
 
-"obsE_min": Pmin=? [F "obsE"];
-"obsE_max": Pmax=? [F "obsE"];
+"obsE1andE2_min": Pmin=? [F "obsE1andE2"];
+"obsE1andE2_max": Pmax=? [F "obsE1andE2"];
 
-// F "obsE2only": entry e2 holds a deletion record owned by Bob and the episode has reached the
-// absorbing acquisition stage. This is the found-record evidence (e2 = del_B) read at
-// acquisition instead of ever-holds, over the same dispute-1 worlds as obsE.
+// F "obsE2only": entry e2 alone holds a deletion record owned by Bob at the absorbing acquisition
+// stage, e1 ignored. Dropping the e1 clause readmits the misfile path under submit_A, so its LR is
+// 1/delta = 1000, one factor of 1/(1-delta) above obsE1andE2's.
 
 "obsE2only_min": Pmin=? [F "obsE2only"];
 "obsE2only_max": Pmax=? [F "obsE2only"];
 
-// F "obsE1andE2" (an inline expression, not a model label): the whole acquired directory read at once,
-// both entries holding a deletion record owned by Bob, e1=DEL_B & e2=DEL_B & st=7. It sharpens obsE2only
-// from "e2 alone" to "both slots", and is a compound of the same directory reads the label facets
-// use (e1, e2 and the ordinary stage counter st only). Because its atom is not a label
-// declared in acme_case.prism, a build with properties=None does not carry it: the notebook block
-// that reads these two hands them to build_sparse_exact_model(..., properties=[...]) so Storm
-// registers the compound atom. obsE1andE2_min/obsE1andE2_max mirror obsE2only_min/obsE2only_max over the same dispute-1
-// worlds; keeping delta as it is, the LR they assemble is (1-delta)/delta = 999, one factor of
-// (1-delta) below obsE2only's 1/delta = 1000, because the extra e1=DEL_B clause excludes the misfile path.
-"obsE1andE2_min": Pmin=? [F (e1=DEL_B & e2=DEL_B & st=7)];
-"obsE1andE2_max": Pmax=? [F (e1=DEL_B & e2=DEL_B & st=7)];
-
 // F "obsE2empty" is the absence-of-evidence observation event: entry e2 is EMPTY and the episode
 // has reached the absorbing acquisition stage. It is the absence counterpart of the found-record
-// evidence, read at acquisition, over the same dispute-1 worlds as obsE2only.
+// evidence, read at acquisition, over the same worlds as obsE1andE2.
 
 "obsE2empty_min": Pmin=? [F "obsE2empty"];
 "obsE2empty_max": Pmax=? [F "obsE2empty"];
 
 // F "obsE1empty" is the e1-absence-at-acquisition facet: entry e1 is EMPTY at the absorbing
 // acquisition stage. Ranges over e1 and the ordinary stage counter st only. Unlike
-// obsE2empty/obsE2only, this facet is not invariant under the nested dispute-2 choice (printA/cancelA write
-// e1), so with dispute 2 open its min/max genuinely differ: this is the Definition 10 interval row of the
-// ACME table.
+// obsE1andE2/obsE2only/obsE2empty, this facet is not invariant under the nested dispute-2 choice
+// (printA/cancelA write e1), so with dispute 2 open its min/max genuinely differ: this is the
+// Definition 10 interval row of the ACME table.
 
 "obsE1empty_min": Pmin=? [F "obsE1empty"];
 "obsE1empty_max": Pmax=? [F "obsE1empty"];
