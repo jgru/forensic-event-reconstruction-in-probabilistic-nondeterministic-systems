@@ -1,6 +1,6 @@
 // acme_case.prism: the ACME printer case study (Gladyshev & Patel 2004), a
-// probabilistic-nondeterministic MDP with the Sec. 5.1 world-restriction selector,
-// generalized from models/eps.prism to two decision states.
+// probabilistic-nondeterministic MDP with the Sec. 5.1 world-restriction selector `w`, as in
+// models/eps.prism, plus a second, unrestricted in-episode choice (dispute 2).
 //
 // The setting (device semantics, the misallocation rate delta, housekeeping survival q, the two
 // disputes and the stage ladder) is described in models.org and walked through in
@@ -14,7 +14,7 @@
 // world, giving interval endpoints no coherent state of affairs attains. Survival is therefore
 // the undefined shared constant `q`, instantiated per analysis like `delta`. What stays
 // scheduler-resolved is only genuine in-episode uncertainty (the nested dispute-2 choice, in the
-// d1=1,d2=0 world).
+// w=1 world).
 //
 // Parameter domain: q=0 makes the observed record unreachable in both worlds and is excluded by
 // Def. 8's E-relevance precondition (E reachable); q=1 zeroes the absence facets'
@@ -32,40 +32,37 @@
 // exactly what is to be inferred), so such a variable would only split states that agree on
 // every model variable, leaving every facet probability unchanged.
 //
-// World-restriction selectors (paper Sec. 5.1, Defs. 6-7, realized as in Sec. 6):
-//   d1 = 0 : free, with both subA and skipA enabled at the dispute-1 decision state (st=0)
-//   d1 = 1 : the submit_A world (the target world); skipA deleted via `d1!=1` guard
-//   d1 = 2 : the skip_A world (the competing world); subA deleted via `d1!=2` guard
-//   d2 = 0 : free, with both printA and cancelA enabled at the dispute-2 decision state (st=2),
-//            meaningful only inside the d1=1 world (printA/cancelA are guarded by e1=JOB_A)
-//   d2 = 1 : the print_A world; cancelA deleted via `d2!=1` guard
-//   d2 = 2 : the cancel_A world; printA deleted via `d2!=2` guard
+// World-restriction selector (paper Sec. 5.1, Defs. 6-7, realized as in Sec. 6): the undefined
+// constant `w`, named as in the paper and in eps.prism, selects which world is built from this
+// one source.
+//   w = 0 : free, with both subA and skipA enabled at the decision state (st=0)
+//   w = 1 : the submit_A world (the target world); skipA deleted via the `w!=1` guard
+//   w = 2 : the skip_A world (the competing world); subA deleted via the `w!=2` guard
 // Only 0, 1 and 2 are defined selector values. The guard-conjunct form is a blacklist that fails
-// open: any other integer (say d1=5) satisfies both `d1!=2` and `d1!=1`, leaving both subA and
+// open: any other integer (say w=5) satisfies both `w!=2` and `w!=1`, leaving both subA and
 // skipA enabled, so it silently degenerates to the free world rather than raising an error. This
 // is the same fail-open shape as eps.prism's `w` selector and carries the same two maintenance
 // invariants (design note below). `q` and `delta` are never selectors: they are framework
 // parameters shared by every world of one analysis.
 //
-// Restriction-faithfulness, argued in prose for two decision states:
-//   (a) The selector conjunct `d1!=2` appears only on `subA`'s guard and `d1!=1` only on
-//       `skipA`'s guard, so instantiating d1 deletes exactly the competing candidate action at
-//       decision state 1 (st=0) and touches no other command. Likewise `d2!=2` appears only on
-//       `printA`'s guard and `d2!=1` only on `cancelA`'s guard, touching nothing at decision
-//       state 2 (st=2) but those two commands. `iota`, `subB1`, `subB2`, `printB1`, `printB2`,
-//       `noPend`, `housekeep` carry no `d1`/`d2` conjunct at all.
-//   (b) Single-choice assumption (paper Def. 6, Sec. 5.1): `subA`/`skipA`
-//       are the only actions enabled at st=0 and are mutually exclusive there (each consumes
-//       the decision by moving to st=1); `printA`/`cancelA` are the only actions enabled at
-//       st=2 when `e1=JOB_A` and are mutually exclusive there (each consumes the decision by
-//       moving to st=3). `printB1`, guarded by `e1=JOB_B`, is disjoint from both by construction
-//       (e1 cannot simultaneously equal JOB_A and JOB_B), so it never competes with them as a
-//       third candidate at the same reachable state. The free-vs-restricted choice-count
-//       comparison is only meaningful because each decision state has exactly the two candidates
-//       named here contesting it.
+// Dispute 2 (what happened to Alice's pending job, printA vs cancelA at st=2, reachable only in
+// the w=1 world) carries no selector. It is never a hypothesis of the analysis but an in-episode
+// choice the case leaves unresolved, so it always stays a scheduler choice, like mu/skipMu in
+// eps.prism.
+//
+// Restriction-faithfulness, argued in prose:
+//   (a) The selector conjunct `w!=2` appears only on `subA`'s guard and `w!=1` only on
+//       `skipA`'s guard, so instantiating w deletes exactly the competing candidate action at
+//       the decision state (st=0) and touches no other command. `printA`, `cancelA`, `iota`,
+//       `subB1`, `subB2`, `printB1`, `printB2`, `noPend`, `housekeep` carry no `w` conjunct.
+//   (b) Single-choice assumption (paper Def. 6, Sec. 5.1): `subA`/`skipA` are the only actions
+//       enabled at st=0 and are mutually exclusive there (each consumes the decision by moving to
+//       st=1). `printA`/`cancelA` are enabled only at st=2 when `e1=JOB_A`, never at st=0, so they
+//       never compete with the candidates. `printB1`, guarded by `e1=JOB_B`, is disjoint from
+//       printA/cancelA by construction (e1 cannot simultaneously equal JOB_A and JOB_B).
 //   (c) `iota` is the explicit idle action on the absorbing acquisition stage (st=7), which is
-//       why no state deadlocks in any of the nine (d1,d2) worlds. The notebook asserts this on
-//       every build it runs.
+//       why no state deadlocks in any of the three worlds. The notebook asserts this on every
+//       build it runs.
 //
 // Outcome-closedness: the obsE2only/obsE2empty/obsE1empty facets read the directory at the absorbing acquisition
 // stage, which is well-formed only if that stage is reached with probability 1 under every
@@ -87,14 +84,14 @@
 //        branches land on distinct successor states, so the survival lottery is never vacuous
 //        (and Storm's builder never merges its two branches into one edge).
 //
-// Structural note: with d1, d2 fixed and q, delta instantiated, the d2-fixed restricted worlds
-// and the skip_A world do collapse to DTMCs on their reachable parts, so the paper's DTMC
-// point-value clause applies to them directly. Only the (d1=1, d2=0) world keeps nondeterminism:
+// Structural note: with w fixed and q, delta instantiated, the skip_A world (w=2) collapses to a
+// DTMC on its reachable part, so the paper's DTMC point-value clause applies to it directly. The
+// submit_A world (w=1) keeps nondeterminism:
 // the nested dispute-2 choice, genuine in-episode uncertainty (the case leaves Alice's second
 // action unresolved). The e2 facets (obsE, obsE2only, obsE2empty) are invariant under that choice, because
 // printA/cancelA write e1 only and the downstream e2 dynamics coincide, so their Pmin/Pmax
 // coincide even there (the facet-invariance generalization of the DTMC clause). obsE1empty (over e1)
-// is not invariant under it, by design: its min/max genuinely differ with d2 free, and that
+// is not invariant under it, by design: its min/max genuinely differ with dispute 2 open, and that
 // spread is the artifact's native Definition 10 interval row. `subB2`'s placement race (st=4) and
 // `housekeep`'s lottery (st=6) are probabilistic branches, never scheduler choices.
 //
@@ -109,14 +106,12 @@
 // Design note on the restriction mechanism (carried over from eps.prism): the selector conjuncts
 // delete the competing command globally rather than only at the decision state, coinciding with
 // Sec. 5.1's per-decision-state deletion here because subA/skipA are only ever enabled at st=0
-// and printA/cancelA only at st=2 (obligation (b) above). Two fail-open maintenance invariants
-// carry over unchanged: any new candidate action must carry its own selector conjunct (the
-// blacklist form does not delete unknown candidates), and candidate actions must remain enabled
-// only at their decision state. The choice-count comparison would report a mismatch at any other
-// valuation if a candidate action ever leaked outside its decision state.
+// (obligation (b) above). Two fail-open maintenance invariants carry over unchanged: any new
+// candidate action must carry its own selector conjunct (the blacklist form does not delete
+// unknown candidates), and candidate actions must remain enabled only at the decision state.
 //
-// Deterministic prefix: in the d1=1 world, every transition from the source state (the empty
-// directory at st=0) up to the dispute-2 decision state (st=2) is forced. Dispute 1 is
+// Deterministic prefix: in the w=1 world, every transition from the source state (the empty
+// directory at st=0) up to the open dispute-2 choice (st=2) is forced. Dispute 1 is
 // resolved by the world restriction itself (only subA enabled) and `subB1` is a single-branch
 // (probability 1) command, so a value read at the initial state equals the value read at the
 // source state, which is what the paper's evaluation at s_init (Sec. 6, step 2) requires.
@@ -133,8 +128,7 @@ mdp
 // Undefined constants, instantiated per world/parameter at build time via
 // SymbolicModelDescription(...).parse_constant_definitions (see the notebooks'
 // plain-storm-helper block).
-const int d1;       // 0 = free, 1 = submit_A world, 2 = skip_A world (dispute 1)
-const int d2;       // 0 = free, 1 = print_A world, 2 = cancel_A world (dispute 2, nested in d1=1)
+const int w;        // 0 = free, 1 = submit_A world, 2 = skip_A world
 const double delta; // misallocation rate (placement, not existence), instantiated as an exact
                     // rational string
 const double q;     // housekeeping survival over the episode: unknown standing configuration of
@@ -156,11 +150,11 @@ module acme
   e2  : [0..4] init EMPTY; // directory entry 2
   st  : [0..7] init 0;     // stage counter, stages 0..7
 
-  // st=0: decision state 1 (dispute 1). Only these two commands carry
-  // a d1 conjunct anywhere in this file. skipA is a pure no-op on the directory: Alice simply
+  // st=0: the decision state (dispute 1). Only these two commands carry
+  // a w conjunct anywhere in this file. skipA is a pure no-op on the directory: Alice simply
   // never submits.
-  [subA]  st=0 & d1!=2 -> (e1'=JOB_A) & (st'=1);
-  [skipA] st=0 & d1!=1 ->               (st'=1);
+  [subA]  st=0 & w!=2 -> (e1'=JOB_A) & (st'=1);
+  [skipA] st=0 & w!=1 ->               (st'=1);
 
   // st=1: Bob's conceded first submission, guard-disjoint on which entry is free, no
   // nondeterminism. Both forms share the label `subB1`: it is the same conceded event whichever
@@ -168,12 +162,11 @@ module acme
   [subB1] st=1 & e1=JOB_A -> (e2'=JOB_B) & (st'=2);
   [subB1] st=1 & e1=EMPTY -> (e1'=JOB_B) & (st'=2);
 
-  // st=2: decision state 2 (dispute 2, nested in the d1=1 world), plus
-  // the deterministic print of Bob's own first job when it landed in e1 (skip_A world). Only
-  // these two commands carry a d2 conjunct.
-  [printA]  st=2 & e1=JOB_A & d2!=2 -> (e1'=DEL_A) & (st'=3);
-  [cancelA] st=2 & e1=JOB_A & d2!=1 -> (e1'=EMPTY) & (st'=3);
-  [printB1] st=2 & e1=JOB_B         -> (e1'=DEL_B) & (st'=3);
+  // st=2: the open dispute 2 (nested in the w=1 world, no selector: a scheduler choice), plus
+  // the deterministic print of Bob's own first job when it landed in e1 (skip_A world).
+  [printA]  st=2 & e1=JOB_A -> (e1'=DEL_A) & (st'=3);
+  [cancelA] st=2 & e1=JOB_A -> (e1'=EMPTY) & (st'=3);
+  [printB1] st=2 & e1=JOB_B -> (e1'=DEL_B) & (st'=3);
 
   // st=3: print of Bob's first job when it landed in e2 (submit_A world), guard-disjoint, no
   // nondeterminism.
@@ -206,7 +199,7 @@ module acme
       q:     (st'=7)
     + (1-q): (e1'=EMPTY) & (e2'=EMPTY) & (st'=7);
 
-  // st=7: the absorbing acquisition stage. Explicit idle action, no d1/d2 conjunct, prevents
+  // st=7: the absorbing acquisition stage. Explicit idle action, no w conjunct, prevents
   // deadlock.
   [iota] st=7 -> (st'=7);
 
@@ -225,24 +218,12 @@ endmodule
 // branch weights are nonzero, so the counts below are q-invariant over the whole bracket. They
 // are recorded at the lazy illustrative point q=199/200.
 //
-// d1=0 d2=0 delta=1/1000 q=199/200 states=25 choices=27
-// d1=0 d2=1 delta=1/1000 q=199/200 states=20 choices=21
-// d1=0 d2=2 delta=1/1000 q=199/200 states=20 choices=21
-// d1=1 d2=0 delta=1/1000 q=199/200 states=17 choices=18
-// d1=1 d2=1 delta=1/1000 q=199/200 states=12 choices=12
-// d1=1 d2=2 delta=1/1000 q=199/200 states=12 choices=12
-// d1=2 d2=0 delta=1/1000 q=199/200 states=12 choices=12
-// d1=2 d2=1 delta=1/1000 q=199/200 states=12 choices=12
-// d1=2 d2=2 delta=1/1000 q=199/200 states=12 choices=12
-// d1=0 d2=0 delta=0 q=199/200 states=18 choices=20
-// d1=0 d2=1 delta=0 q=199/200 states=16 choices=17
-// d1=0 d2=2 delta=0 q=199/200 states=16 choices=17
-// d1=1 d2=0 delta=0 q=199/200 states=11 choices=12
-// d1=1 d2=1 delta=0 q=199/200 states=9 choices=9
-// d1=1 d2=2 delta=0 q=199/200 states=9 choices=9
-// d1=2 d2=0 delta=0 q=199/200 states=9 choices=9
-// d1=2 d2=1 delta=0 q=199/200 states=9 choices=9
-// d1=2 d2=2 delta=0 q=199/200 states=9 choices=9
+// w=0 delta=1/1000 q=199/200 states=25 choices=27
+// w=1 delta=1/1000 q=199/200 states=17 choices=18
+// w=2 delta=1/1000 q=199/200 states=12 choices=12
+// w=0 delta=0 q=199/200 states=18 choices=20
+// w=1 delta=0 q=199/200 states=11 choices=12
+// w=2 delta=0 q=199/200 states=9 choices=9
 //
 
 // Observation facet obsE: ranges over e2 only, never the action taken. Ever-holds
@@ -268,8 +249,8 @@ label "obsE2empty" = e2=EMPTY & st=7;
 
 // Observation facet obsE1empty: entry e1 is EMPTY at the absorbing acquisition stage, the e1-absence
 // facet. Ranges over e1 and the ordinary stage counter st only. Unlike the e2 facets,
-// obsE1empty is not invariant under the nested dispute-2 choice (printA/cancelA write e1), so with d2
-// free its min/max genuinely differ. This is the Definition 10 interval row of the ACME table (floor
+// obsE1empty is not invariant under the nested dispute-2 choice (printA/cancelA write e1), so with
+// dispute 2 open its min/max genuinely differ. This is the Definition 10 interval row of the ACME table (floor
 // exactly 1, ceiling 1 + delta*q/(1-q)). Queried only for q in (0,1), where its competing-world
 // probability is 1-q.
 label "obsE1empty" = e1=EMPTY & st=7;

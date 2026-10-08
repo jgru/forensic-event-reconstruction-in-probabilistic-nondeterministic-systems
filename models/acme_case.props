@@ -1,6 +1,6 @@
 // acme_case.props: named properties for the ACME model's observation facets, selected by name
 // and never by index, following eps.props's pattern. Each facet has a _min/_max pair: the two
-// scheduler-extremal queries (Pmin/Pmax) run against whichever (d1,d2) world has been
+// scheduler-extremal queries (Pmin/Pmax) run against whichever w-world has been
 // instantiated. The same property text serves every world, so the observation is the same in
 // every world by construction, not just by promise.
 //
@@ -21,7 +21,7 @@
 // F "obsE1andE2" (an inline expression, not a model label): the whole acquired directory read at once,
 // both entries holding a deletion record owned by Bob, e1=DEL_B & e2=DEL_B & st=7. It sharpens obsE2only
 // from "e2 alone" to "both slots", and is a compound of the same directory reads the label facets
-// use (e1, e2 and the ordinary stage counter st only, never act). Because its atom is not a label
+// use (e1, e2 and the ordinary stage counter st only). Because its atom is not a label
 // declared in acme_case.prism, a build with properties=None does not carry it: the notebook block
 // that reads these two hands them to build_sparse_exact_model(..., properties=[...]) so Storm
 // registers the compound atom. obsE1andE2_min/obsE1andE2_max mirror obsE2only_min/obsE2only_max over the same dispute-1
@@ -38,9 +38,9 @@
 "obsE2empty_max": Pmax=? [F "obsE2empty"];
 
 // F "obsE1empty" is the e1-absence-at-acquisition facet: entry e1 is EMPTY at the absorbing
-// acquisition stage. Ranges over e1 and the ordinary stage counter st only, never act. Unlike
+// acquisition stage. Ranges over e1 and the ordinary stage counter st only. Unlike
 // obsE2empty/obsE2only, this facet is not invariant under the nested dispute-2 choice (printA/cancelA write
-// e1), so with d2 free its min/max genuinely differ: this is the Definition 10 interval row of the
+// e1), so with dispute 2 open its min/max genuinely differ: this is the Definition 10 interval row of the
 // ACME table.
 
 "obsE1empty_min": Pmin=? [F "obsE1empty"];

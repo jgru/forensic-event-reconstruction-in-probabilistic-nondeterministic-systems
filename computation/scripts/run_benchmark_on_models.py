@@ -133,18 +133,18 @@ def write_table(out_name, colspec, header_line, rows, caption, label, deps):
 # are q-invariant and one q suffices; shown at q=199/200. sub_A and skip_A differ in size, so both
 # are listed at each delta.
 ACME_BUILDS = (
-    ((r"$\mathcal{M}^{\id{sub}_A}$", r"$10^{-3}$"), "d1=1,d2=0,delta=1/1000,q=199/200"),
-    ((r"$\mathcal{M}^{\id{skip}_A}$", r"$10^{-3}$"), "d1=2,d2=0,delta=1/1000,q=199/200"),
-    ((r"$\mathcal{M}^{\id{sub}_A}$", "$0$"), "d1=1,d2=0,delta=0,q=199/200"),
-    ((r"$\mathcal{M}^{\id{skip}_A}$", "$0$"), "d1=2,d2=0,delta=0,q=199/200"),
+    ((r"$\mathcal{M}^{\id{sub}_A}$", r"$10^{-3}$"), "w=1,delta=1/1000,q=199/200"),
+    ((r"$\mathcal{M}^{\id{skip}_A}$", r"$10^{-3}$"), "w=2,delta=1/1000,q=199/200"),
+    ((r"$\mathcal{M}^{\id{sub}_A}$", "$0$"), "w=1,delta=0,q=199/200"),
+    ((r"$\mathcal{M}^{\id{skip}_A}$", "$0$"), "w=2,delta=0,q=199/200"),
 )
 # The boundary queries behind tab:acme-lr, used only to bound the per-query model-checking cost.
 ACME_CHECK = (
-    ("obsE2only", ("d1=1,d2=0,delta=1/1000,q=199/200", "d1=2,d2=0,delta=1/1000,q=199/200")),
-    ("obsE2only", ("d1=1,d2=0,delta=0,q=199/200", "d1=2,d2=0,delta=0,q=199/200")),
-    ("obsE2empty", ("d1=1,d2=0,delta=1/1000,q=199/200", "d1=2,d2=0,delta=1/1000,q=199/200")),
-    ("obsE2empty", ("d1=1,d2=0,delta=1/1000,q=1/200", "d1=2,d2=0,delta=1/1000,q=1/200")),
-    ("obsE1empty", ("d1=1,d2=0,delta=1/1000,q=199/200", "d1=2,d2=0,delta=1/1000,q=199/200")),
+    ("obsE2only", ("w=1,delta=1/1000,q=199/200", "w=2,delta=1/1000,q=199/200")),
+    ("obsE2only", ("w=1,delta=0,q=199/200", "w=2,delta=0,q=199/200")),
+    ("obsE2empty", ("w=1,delta=1/1000,q=199/200", "w=2,delta=1/1000,q=199/200")),
+    ("obsE2empty", ("w=1,delta=1/1000,q=1/200", "w=2,delta=1/1000,q=1/200")),
+    ("obsE1empty", ("w=1,delta=1/1000,q=199/200", "w=2,delta=1/1000,q=199/200")),
 )
 ACME_HEADER = (
     r"\bfseries World & {\bfseries\boldmath $\delta$} & \bfseries states & "
