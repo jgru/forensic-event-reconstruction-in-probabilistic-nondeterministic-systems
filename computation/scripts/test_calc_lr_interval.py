@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""test_calc_lr_interval.py: unit tests for the likelihood-ratio assembly in calc_lr_interval.py.
+"""Unit tests for calc_lr_interval.py.
 
-The notebooks only ever reach three of the eight dispatch cases (point value, finite interval,
-competitor refuted), so the remaining five are exercised here. Every case is also checked against
-an independent transcription of the paper's Definition 9 over an exhaustive grid of inputs.
+Covers all eight cases (the notebooks reach only three) and checks
+the results against Definition 9 on a grid of inputs.
 
-Run:  python3 computation/scripts/test_calc_lr_interval.py   (standard library only, no stormpy)
+Usage: python3 computation/scripts/test_calc_lr_interval.py
 """
 import itertools
 import os
@@ -18,8 +17,8 @@ import calc_lr_interval as lr  # noqa: E402
 
 
 def definition_9(n_min, n_max, d_min, d_max):
-    """The paper's Definition 9, transcribed independently of assemble_lr: (LR^min, LR^max) for an
-    E-relevant model (Definition 8: n_max > 0 or d_max > 0), with +inf as lr.INF."""
+    """Return (LR^min, LR^max) for an
+    E-relevant model (n_max > 0 or d_max > 0)."""
     if d_max > 0:
         lr_min = n_min / d_max
     else:

@@ -1,19 +1,12 @@
 #!/usr/bin/env python3
-"""run_benchmark_on_models.py: measure each case study's model sizes and build cost, and write the
-paper's appendix size tables build/tables/acme_case_models_table.tex (tab:acme-models) and
-build/tables/eps_case_models_table.tex (tab:eps-models).
+"""Measures model sizes and build times of both case studies and writes the
+appendix tables build/tables/acme_case_models_table.tex (tab:acme-models)
+and build/tables/eps_case_models_table.tex (tab:eps-models).
 
-Run:  python3 computation/scripts/run_benchmark_on_models.py   (paths resolve from this file, run
-it from anywhere). It writes the two .tex files and prints only a one-line confirmation per table,
-never the table body.
+Usage: python3 computation/scripts/run_benchmark_on_models.py
 
-Why a script and not a notebook block: the state sizes are exact facts of the build and would
-reproduce byte for byte, but the build-time column is a wall-clock measurement (the median of
-repeated builds after warm-up) that re-measures on every run. That does not fit the notebooks'
-byte-for-byte regeneration contract, so the measurement lives here. The emitted fragments are not
-byte-stable and are meant to be re-run on the machine the paper cites.
-
-Reads only the two model files of each case (plus stormpy), no other repository code.
+The build times are wall-clock measurements and change from run to run,
+which is why this is a script and not part of the notebooks.
 """
 import os
 import platform
@@ -23,17 +16,15 @@ from statistics import median
 
 import stormpy
 
-_DIR = os.path.dirname(os.path.abspath(__file__))                      # computation/scripts
-_MODELS = os.path.join(_DIR, os.pardir, os.pardir, "models")           # repo/models
-_TABLES = os.path.join(_DIR, os.pardir, os.pardir, "build", "tables")  # repo/build/tables
+_DIR = os.path.dirname(os.path.abspath(__file__))
+_MODELS = os.path.join(_DIR, os.pardir, os.pardir, "models")
+_TABLES = os.path.join(_DIR, os.pardir, os.pardir, "build", "tables")
 
-# Each build/check time is the median of REPEATS measurements taken after WARMUPS discarded
-# warm-up passes, so the figures are steady state rather than first-build/allocator transients.
+# Times are the median of REPEATS runs after WARMUPS discarded runs
 REPEATS = 5
 WARMUPS = 2
-# The machine named in the captions. A container cannot introspect the host it runs on, so the
-# default is only the OS and CPU architecture the interpreter sees; set PEC_HOST to name the
-# machine, e.g. PEC_HOST="a commodity laptop (Apple MacBook Pro, M1)" for the paper's timings.
+# Machine named in the captions, e.g.
+# PEC_HOST="a commodity laptop (Apple MacBook Pro, M1)"
 HOST = os.environ.get("PEC_HOST") or f"{platform.system()} {platform.machine()}"
 
 stormpy.set_loglevel_error()
@@ -70,13 +61,15 @@ def check_ms(prog, prop, consts):
 
 
 def measure(prog, prop_index, builds, check_rows):
-    """Per-build exact sizes + median build time, and the max median per-query check cost over the
-    boundary queries (for the caption). `builds` is a list of (leading-LaTeX-cells, consts); each
-    world contributes states, choices, transitions and a measured build time. `check_rows` is a
-    list of (facet stem, (world-consts, ...)); every facet_{min,max} in every listed world is
-    timed."""
+    """Returns one row per build (cells, states, choices, transitions, build
+    time) and the largest median check time over the queries in check_rows.
+
+    builds: list of (LaTeX cells, consts)
+    check_rows: list of (property stem, (consts, ...)); both _min and _max
+    are checked.
+    """
     all_consts = [c for _cells, c in builds] + [c for _stem, cs in check_rows for c in cs]
-    for _ in range(WARMUPS):  # discarded warm-up passes over every build touched below
+    for _ in range(WARMUPS):
         for consts in all_consts:
             build(prog, consts)
 
@@ -96,8 +89,7 @@ def measure(prog, prop_index, builds, check_rows):
 
 
 def write_table(out_name, colspec, header_line, rows, caption, label, deps):
-    """Assemble one booktabs table fragment (two leading cells plus states/choices/transitions/
-    build) and write it under build/tables/. Returns the path."""
+    """Writes a booktabs table to build/tables/ and returns its path."""
     body = "\n".join(
         "      " + " & ".join(cells) + f" & {s} & {c} & {t} & {bt:.1f} \\\\"
         for (cells, s, c, t, bt) in rows
@@ -127,18 +119,13 @@ def write_table(out_name, colspec, header_line, rows, caption, label, deps):
         f.write(fragment)
     return path
 
-
-# --- ACME: the four size-distinct restricted worlds behind tab:acme-lr. The two q instantiation
-# points build identical state spaces (every branch weight is nonzero for q in (0,1)), so the sizes
-# are q-invariant and one q suffices; shown at q=199/200. sub_A and skip_A differ in size, so both
-# are listed at each delta.
 ACME_BUILDS = (
     ((r"$\mathcal{M}^{\id{sub}_A}$", r"$10^{-3}$"), "w=1,delta=1/1000,q=199/200"),
     ((r"$\mathcal{M}^{\id{skip}_A}$", r"$10^{-3}$"), "w=2,delta=1/1000,q=199/200"),
     ((r"$\mathcal{M}^{\id{sub}_A}$", "$0$"), "w=1,delta=0,q=199/200"),
     ((r"$\mathcal{M}^{\id{skip}_A}$", "$0$"), "w=2,delta=0,q=199/200"),
 )
-# The boundary queries behind tab:acme-lr, used only to bound the per-query model-checking cost.
+# Queries behind tab:acme-lr, only timed for the caption
 ACME_CHECK = (
     ("obsE2only", ("w=1,delta=1/1000,q=199/200", "w=2,delta=1/1000,q=199/200")),
     ("obsE2only", ("w=1,delta=0,q=199/200", "w=2,delta=0,q=199/200")),
@@ -151,9 +138,6 @@ ACME_HEADER = (
     r"\bfseries choices & \bfseries transitions & \bfseries build (ms)"
 )
 
-# --- EPS: the restricted worlds behind tab:eps-lr, at each (eps, phi). w=1 and w=2 delete
-# mirror-image commands (sig2 vs sig1), so their reachable sizes are identical; one row per
-# (eps, phi) point suffices, measured at w=1.
 EPS_BUILDS = (
     ((r"$10^{-3}$", r"$\frac{1}{2}$"), "w=1,eps=1/1000,phi=1/2"),
     ((r"$10^{-3}$", "$0$"), "w=1,eps=1/1000,phi=0"),

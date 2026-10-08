@@ -10,8 +10,7 @@
   hdr/.style={font=\scriptsize, text=black!60},
   wiped/.style={state, densely dashed},
 ]
-  % columns = stage st (wider gaps before the two probabilistic steps);
-  % rows: sub_A world (print_A above, cancel_A below) on top, skip_A world beneath
+  % columns = stage st; sub_A world on top (print_A, cancel_A rows), skip_A below
   \def\Xa{0}\def\Xb{1.7}\def\Xc{3.6}\def\Xd{5.65}\def\Xe{7.7}\def\Xr{9.1}
   \def\Xf{10.45}\def\Xg{12.5}\def\Xh{14.4}\def\Xz{15.6}
 
@@ -46,11 +45,7 @@
   \node[act] (hc) at (\Xh, 2.625)  {};
   \node[act] (hy) at (\Xh, -0.925)  {};
   \node[act] (hk) at (\Xh, -2.7) {};
-  % st = 7: acquired -- the four record-bearing facet states (aligned to their
-  % housekeep dots so the q-edges are horizontal) and the SINGLE shared wiped sink
-  % (one model state, drawn once), placed IN the column between fc and fy. The two
-  % adjacent rows (hc, hy) reach it directly on the left; the highest and lowest
-  % rows (hp, hk) route around fp/fk and attach on its right.
+  % st = 7: acquired states, plus the one shared wiped state w between fc and fy
   \node[state]                          (fp) at (\Xz, 4.4)  {$\id{del}_A$\\$\id{del}_B$};
   \node[state]                          (fc) at (\Xz, 2.625)  {$\bot$\\$\id{del}_B$};
   \node[state, fill=gray!25]            (fy) at (\Xz, -0.925)  {$\id{del}_B$\\$\id{del}_B$};
@@ -86,11 +81,7 @@
   \draw[->] (dk) -- node[pr]                {$\delta$}     (m5);
   \draw[->] (dk) -- node[pr, swap]          {$1{-}\delta$} (k5);
 
-  % housekeep: records survive w.p. q (-> the facet state), else all entries are
-  % wiped w.p. 1-q -- every failure reaches the SAME shared sink w. The two adjacent
-  % rows attach directly on the left; the highest (hp) and lowest (hk) rows route
-  % FULLY AROUND the outside (up over fp / down under fk, then down/up the far right)
-  % and attach on the sink's right side -- clearing every state and edge.
+  % hp and hk are routed around the outside and enter w from the right.
   \foreach \s/\h/\f in {p6/hp/fp, c6/hc/fc, y6/hy/fy, k6/hk/fk} {
     \draw (\s) -- node[pr] {$\id{housekeep}$} (\h);
     \draw[->] (\h) -- node[pr] {$q$} (\f);
@@ -100,8 +91,7 @@
   \draw[->,rounded corners=7pt] (hp) -- (14.4,5.3)  -- (17.0,5.3)  -- (17.0,1.15) -- (w.east);
   \draw[->,rounded corners=7pt] (hk) -- (14.4,-3.6) -- (17.3,-3.6) -- (17.3,0.55) -- node[pr,pos=.12,swap] {$1{-}q$} (w.east);
 
-  % acquired states are absorbing: iota self-loops (the wiped sink loops leftward,
-  % clear of its incoming routes on the right)
+  % iota self-loops; w loops left since its right side is taken
   \foreach \f in {fp, fc, fy, fk}
     \draw[->] (\f) edge[loop right] node[pr] {$\iota$} (\f);
   \draw[->] (w) edge[loop left] node[pr] {$\iota$} (w);

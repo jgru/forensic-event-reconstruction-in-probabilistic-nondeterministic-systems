@@ -113,29 +113,28 @@ Notes:
 from fractions import Fraction
 import stormpy
 
-# Storm otherwise dumps the whole properties file into stdout
+# Otherwise Storm prints the whole properties file to stdout
 stormpy.set_loglevel_error()
 
 PROGRAM = stormpy.parse_prism_program("../models/acme_case.prism")
-# Properties are selected by name
+# Properties by name
 PROPS = {p.name: p for p in stormpy.parse_properties_for_prism_program(open("../models/acme_case.props").read(), PROGRAM)}
 
 ENV = stormpy.Environment()
-# Configure the min-max solver to use policy iteration
+# Policy iteration, so the reported bound is attained
 ENV.solver_environment.minmax_solver_environment.method = stormpy.MinMaxMethod.policy_iteration
 
 def ask(consts, prop_name):
-    # The constants are given as exact rational strings, such as "delta=1/1000,q=199/200"
+    # consts is an exact rational string, e.g. "delta=1/1000,q=199/200"
     mapping = stormpy.SymbolicModelDescription(PROGRAM).parse_constant_definitions(consts)
-    # properties=None keeps every declared label alive; Storm prunes labels not mentioned by a
-    # supplied property list; the _exact_ builder ensures rationals are used.
+    # properties=None keeps all labels; exact builder, so no floats
     model = stormpy.build_sparse_exact_model(PROGRAM.define_constants(mapping), properties=None)
-    # PRISM silently self-loops a deadlocked state, so check that it did not
+    # PRISM silently self-loops deadlocked states, so check there are none
     assert model.labeling.get_states("deadlock").number_of_set_bits() == 0
     assert len(model.initial_states) == 1
     prop = PROPS[prop_name]
     result = stormpy.model_checking(model, prop, environment=ENV)
-    # str() on Storm's exact rational is already p/q
+    # str() of Storm's exact rational is already p/q
     value = Fraction(str(result.at(model.initial_states[0])))
     print(f"{consts}  {prop_name}  {prop.raw_formula}  =  {value}")
     return value
@@ -246,8 +245,7 @@ pmax_sub = ask("w=1,delta=1/1000,q=199/200", "obsE1andE2_max")
 pmin_skip = ask("w=2,delta=1/1000,q=199/200", "obsE1andE2_min")
 pmax_skip = ask("w=2,delta=1/1000,q=199/200", "obsE1andE2_max")
 
-# The cross-world assembly of the LR bounds (def. elrbounds), the one place
-# separately optimized probabilities get divided.
+# LR interval across the two worlds
 lr_min, lr_max = pmin_sub / pmax_skip, pmax_sub / pmin_skip
 
 print()
@@ -257,7 +255,7 @@ print()
 print(f"LR^min = p^min_sub_A / p^max_skip_A = ({pmin_sub}) / ({pmax_skip}) = {lr_min}")
 print(f"LR^max = p^max_sub_A / p^min_skip_A = ({pmax_sub}) / ({pmin_skip}) = {lr_max}")
 print(f"[LR^min, LR^max] = [{lr_min}, {lr_max}]")
-# Decimal approximations for reading; the values above stay exact rationals.
+# Decimal approximation, for reading only
 print(f"                 ~ [{float(lr_min):.1f}, {float(lr_max):.1f}]")
 PY
 #+end_src
@@ -393,8 +391,7 @@ pmax_sub = ask("w=1,delta=1/1000,q=199/200", "obsE2empty_max")
 pmin_skip = ask("w=2,delta=1/1000,q=199/200", "obsE2empty_min")
 pmax_skip = ask("w=2,delta=1/1000,q=199/200", "obsE2empty_max")
 
-# The cross-world assembly of the LR bounds (def. elrbounds), the one place
-# separately optimized probabilities get divided.
+# LR interval across the two worlds
 lr_min, lr_max = pmin_sub / pmax_skip, pmax_sub / pmin_skip
 
 print()
@@ -427,31 +424,6 @@ Under lazy housekeeping an empty slot favors the =skip_A= hypothesis (=~
 0.995=, basically neutral evidence; however, the direction never flips:
 =(1-q)/(1-delta*q)= lies below one for every =q= strictly between 0 and 1, so an
 empty second slot can only give support for =skip_A=.
-
-** What the unresolved dispute does
-
-Every row so far was invariant under the nested dispute: Alice's entry
-=e1= is reused by Bob's second job either way, and the second slot is never
-touched by it. Read the first slot instead (found empty at acquisition) and
-leave dispute 2 open in the =submit_A= world: whether Alice's job
-printed (leaving her deletion record in =e1=) or was cancelled
-(leaving =e1= empty) now genuinely matters to the evidence, and the
-case does not say which happened. This is what scheduler
-nondeterminism is for: it captures an in-episode choice the case leaves
-unresolved, not an unknown device configuration.
-
-#+name: bare-obsE1empty
-#+begin_src sh :session none :results output :noweb yes
-../.venv/bin/python <<'PY'
-<<plain-storm-helper>>
-
-pmin_sub = ask("w=1,delta=1/1000,q=199/200", "obsE1empty_min")
-pmax_sub = ask("w=1,delta=1/1000,q=199/200", "obsE1empty_max")
-pmin_skip = ask("w=2,delta=1/1000,q=199/200", "obsE1empty_min")
-pmax_skip = ask("w=2,delta=1/1000,q=199/200", "obsE1empty_max")
-
-# The cross-world assembly of the LR bounds (def. elrbounds), the one place
-
 
 ** Summary of the results
 
@@ -502,16 +474,12 @@ PY
 
 import os
 import sys
-sys.path.insert(0, "scripts")  # calc_lr_interval.py lives in computation/scripts; kept
-                               # relative so the block stays portable
+sys.path.insert(0, "scripts")  # computation/scripts/calc_lr_interval.py
 import calc_lr_interval as lr_interval
 
-# Row inputs only (which facet, which delta, which q), never a value. Row key, facet stem,
-# delta string, q string, target-world constants, competing-world constants. The row keys are
-# the paper's names (acq = found at acquisition, abs = absence) and appear only as row comments. The paper tabulates
-# these six rows: the whole acquired directory first, then the e2-only reading, and the absence
-# facets. Every row shares the same world pair, sub_A vs skip_A, stated once in the caption. The
-# obsE1empty row's target world additionally leaves dispute 2 open (it carries no selector).
+# Rows: key, facet, delta, q, constants for sub_A, constants for skip_A.
+# Keys (acq = found at acquisition, abs = absence) only appear as row comments.
+# The obsE1empty row also leaves dispute 2 open.
 ROWS = (
     ("acqE1E2@1/1000,q=199/200", "obsE1andE2", "1/1000", "199/200",
      "w=1,delta=1/1000,q=199/200", "w=2,delta=1/1000,q=199/200"),
@@ -527,10 +495,8 @@ ROWS = (
      "w=1,delta=1/1000,q=199/200", "w=2,delta=1/1000,q=199/200"),
 )
 
-# The evidence predicate for each facet, typeset with the paper's \id macro to match the
-# prose and the GCL listing. All facets are read at the acquired state; the st=7
-# acquisition conjunct is part of the query, stated once in the caption, and the evidence cell
-# shows only the observed directory condition.
+# Evidence per facet, using \id macro. The st=7 conjunct
+# is left out here, since the caption says each facet is read at acquisition.
 FACET_EVIDENCE = {
     "obsE1andE2": r"$e_1{=}e_2{=}\id{del}_B$",
     "obsE2only": r"$e_2 = \id{del}_B$",
@@ -538,8 +504,6 @@ FACET_EVIDENCE = {
     "obsE1empty": r"$e_1 = \bot$",
 }
 
-# delta and q rendered exactly as the paper's prose writes them (display choices over the same
-# exact rationals, never an approximation).
 DELTA_TEXT = {"1/1000": r"$10^{-3}$", "0": "$0$"}
 Q_TEXT = {"199/200": r"$\frac{199}{200}$", "1/200": r"$\frac{1}{200}$"}
 
@@ -551,8 +515,7 @@ def _is_pow10(n):
 
 
 def _frac_text(f):
-    # Exact powers of ten render as 10^{k}, matching the paper's glyphs; other non-integers as
-    # \frac to save horizontal space. All renderings are exact, no float is ever formed.
+    # Powers of ten as 10^{k}, other non-integers as \frac; no floats
     if f.denominator == 1 and f.numerator >= 10 and _is_pow10(f.numerator):
         return f"10^{{{len(str(f.numerator)) - 1}}}"
     if f.numerator == 1 and f.denominator >= 10 and _is_pow10(f.denominator):
@@ -563,7 +526,7 @@ def _frac_text(f):
 
 
 def _render_world(p_min, p_max):
-    # One column per world: [p^min, p^max], or one value where both coincide (caption).
+    # [p^min, p^max] for one world, or one value if they coincide
     if p_min == p_max:
         return f"${_frac_text(p_min)}$"
     return f"$[{_frac_text(p_min)},\\ {_frac_text(p_max)}]$"
@@ -580,15 +543,14 @@ def _render_ratio(verdict):
 
 
 def _short_band(band):
-    # The paper's table uses the bare band name ("strong", "none"); the direction of a sub-one
-    # ratio is stated once in the caption, so lr_interval's direction suffix is stripped too.
+    # Bare band name; the caption gives the direction for ratios below one
     band = band.removesuffix(" (for the competing proposition)").removesuffix(" support")
     return "none" if band == "no" else band
 
 
 def _render_support(verdict):
-    # lr_interval deliberately attaches no band to a refutation, but the ENFSI scale's top band is
-    # open-ended (LR > 10^6), so an unbounded ratio is reported here under that top band.
+    # lr_interval gives a refutation no band; use the open-ended
+    # top band of the ENFSI scale (LR > 10^6)
     if verdict.case == "sigma2_refuted_inf":
         return "extremely strong"
     bf = _short_band(verdict.band_floor) if verdict.band_floor else None
@@ -618,8 +580,7 @@ for row_key, stem, delta_str, q_str, tconsts, cconsts in ROWS:
     )
     lines.append("    " + " & ".join(cells) + f" \\\\ % {row_key}")
 
-# The paper's fragment carries no comment header; it starts directly with the float. It needs
-# the paper preamble's \id macro, the \ac/\acp acronym entries LR and SE, and booktabs.
+# Needs definition of \id macro, the LR and SE acronyms (\ac/\acp) as well as booktabs
 HEADER = r"""\begin{table}[h]
   \centering
   \footnotesize

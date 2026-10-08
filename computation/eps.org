@@ -77,31 +77,28 @@ Notes:
 from fractions import Fraction
 import stormpy
 
-# Storm otherwise dumps the whole properties file into stdout
+# Otherwise Storm prints the whole properties file to stdout
 stormpy.set_loglevel_error()
 
 PROGRAM = stormpy.parse_prism_program("../models/eps.prism")
-# Properties are selected by name
+# Properties by name
 PROPS = {p.name: p for p in stormpy.parse_properties_for_prism_program(open("../models/eps.props").read(), PROGRAM)}
 
 ENV = stormpy.Environment()
-# Configure the min-max solver to use policy iteration
+# Policy iteration, so the reported bound is attained
 ENV.solver_environment.minmax_solver_environment.method = stormpy.MinMaxMethod.policy_iteration
 
 def ask(consts, prop_name):
-    # The constants are given as rational strings, such as "eps=1/1000"
+    # consts is an exact rational string, e.g. "eps=1/1000,phi=1/2"
     mapping = stormpy.SymbolicModelDescription(PROGRAM).parse_constant_definitions(consts)
-    # properties=None keeps every declared label present; otherwise
-    # labels not mentioned are pruned supplied property list; the
-    # _exact_ builder ensures rationals are used.
+    # properties=None keeps all labels; exact builder, so no floats
     model = stormpy.build_sparse_exact_model(PROGRAM.define_constants(mapping), properties=None)
-    # the MC silently self-loops a deadlocked state, so check that it
-    # did not
+    # PRISM silently self-loops deadlocked states, so check there are none
     assert model.labeling.get_states("deadlock").number_of_set_bits() == 0
     assert len(model.initial_states) == 1
     prop = PROPS[prop_name]
     result = stormpy.model_checking(model, prop, environment=ENV)
-    # str() on Storm's exact rational is already p/q
+    # str() of Storm's exact rational is already p/q
     value = Fraction(str(result.at(model.initial_states[0])))
     print(f"{consts}  {prop_name}  {prop.raw_formula}  =  {value}")
     return value
@@ -210,8 +207,7 @@ pmax_1 = ask("w=1,eps=1/1000,phi=1/2", "obsC_max")
 pmin_2 = ask("w=2,eps=1/1000,phi=1/2", "obsC_min")
 pmax_2 = ask("w=2,eps=1/1000,phi=1/2", "obsC_max")
 
-# The cross-world assembly of the LR bounds (def. elrbounds): the only
-# division of separately optimized probabilities we perform.
+# LR interval across the two worlds (def. elrbounds)
 lr_min, lr_max = pmin_1 / pmax_2, pmax_1 / pmin_2
 
 print()
@@ -221,7 +217,7 @@ print()
 print(f"LR^min = p^min_sigma_1 / p^max_sigma_2 = ({pmin_1}) / ({pmax_2}) = {lr_min}")
 print(f"LR^max = p^max_sigma_1 / p^min_sigma_2 = ({pmax_1}) / ({pmin_2}) = {lr_max}")
 print(f"[LR^min, LR^max] = [{lr_min}, {lr_max}]")
-# Display-only decimal approximations; the results above stay exact rationals.
+# Decimal approximation, for reading only
 print(f"                 ~ [{float(lr_min):.1f}, {float(lr_max):.1f}]")
 PY
 #+end_src
@@ -337,13 +333,10 @@ The block below assembles the values above into a table.
 
 import os
 import sys
-sys.path.insert(0, "scripts")  # calc_lr_interval.py lives in computation/scripts; kept
-                               # relative so the block stays portable
+sys.path.insert(0, "scripts")  # computation/scripts/calc_lr_interval.py
 import calc_lr_interval as lr_interval
 
-# Row inputs only (which facet, which eps, which phi), never a value. Row key, facet stem,
-# eps string, phi string, target-world constants (sigma_1), competing-world constants (sigma_2).
-# Both worlds share the same facet obsC and the same two framework rates per row; only w flips.
+# Rows: key, facet, eps, phi, constants for sigma_1, constants for sigma_2
 ROWS = (
     ("obsC@eps=1/1000,phi=1/2", "obsC", "1/1000", "1/2",
      "w=1,eps=1/1000,phi=1/2", "w=2,eps=1/1000,phi=1/2"),
@@ -353,15 +346,12 @@ ROWS = (
      "w=1,eps=0,phi=0", "w=2,eps=0,phi=0"),
 )
 
-# The evidence predicate for the facet, read at the acquired state. The d=1 acquisition
-# conjunct is part of the query, stated once in the caption; the evidence cell shows only the
-# observed trace condition.
+# Evidence; the d=1 conjunct is left out, the caption states it
 FACET_EVIDENCE = {
     "obsC": r"$c = 1$",
 }
 
-# eps and phi rendered exactly as the paper's prose writes them (display choices over the same
-# exact rationals, never an approximation).
+# eps and phi
 EPS_TEXT = {"1/1000": r"$10^{-3}$", "0": "$0$"}
 PHI_TEXT = {"1/2": r"$\frac{1}{2}$", "0": "$0$"}
 
@@ -373,8 +363,7 @@ def _is_pow10(n):
 
 
 def _frac_text(f):
-    # Exact powers of ten render as 10^{k}, matching the paper's glyphs; other non-integers as
-    # \frac to save horizontal space. All renderings are exact; no float is ever formed.
+    # Powers of ten as 10^{k}, other non-integers as \frac; no floats
     if f.denominator == 1 and f.numerator >= 10 and _is_pow10(f.numerator):
         return f"10^{{{len(str(f.numerator)) - 1}}}"
     if f.numerator == 1 and f.denominator >= 10 and _is_pow10(f.denominator):
@@ -399,12 +388,6 @@ def _render_ratio(verdict):
 
 
 def _render_support(verdict):
-    # Two reporting conventions, both stated in the caption: (1) lr_interval deliberately
-    # attaches no band to a refutation, but the ENFSI scale's top band is open-ended
-    # (LR > 10^6), so an unbounded ratio is reported here under that top band; (2) a sub-one
-    # ratio's computed bands carry lr_interval's "(for the competing proposition)" suffix, so the
-    # cell strips it and the caption states the direction rule once, for every below-one row
-    # uniformly.
     if verdict.case == "sigma2_refuted_inf":
         return "extremely strong support"
     suffix = " (for the competing proposition)"

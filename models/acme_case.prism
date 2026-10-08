@@ -1,141 +1,26 @@
-// acme_case.prism: the ACME printer case study (Gladyshev & Patel 2004), a
-// probabilistic-nondeterministic MDP with the Sec. 5.1 world-restriction selector `w`, as in
-// models/eps.prism, plus a second, unrestricted in-episode choice (dispute 2).
+// ACME printer case (Gladyshev & Patel 2004), Listing 2 / fig:acme-mdp.
+// Dispute 1 (subA vs skipA at st=0) is selected by w.
+// See models.org and computation/acme.org for the setting.
 //
-// The setting (device semantics, the misallocation rate delta, housekeeping survival q, the two
-// disputes and the stage ladder) is described in models.org and walked through in
-// computation/acme.org. This file is the authoritative encoding.
+// Selector w (Sec. 5.1):
+//   w = 0 : free, subA and skipA both enabled
+//   w = 1 : submit_A world, skipA removed // not used in the notebooks
+//   w = 2 : skip_A world, subA removed
+// Other values of w behave like w=0. Only subA/skipA carry a w conjunct and
+// they are only enabled at st=0, so global deletion = deletion at the
+// decision state. A new candidate action needs its own w conjunct.
 //
-// Housekeeping is a framework parameter, not a scheduler choice. The housekeeping
-// configuration is a standing property of the one physical spooler, fixed before the episode
-// and identical under both hypotheses: an unknown element of the framework of circumstances,
-// not a choice made during the episode. Were the scheduler to resolve it, Definition 9's cross-world
-// assembly could pair one configuration in the numerator world with another in the denominator
-// world, giving interval endpoints no coherent state of affairs attains. Survival is therefore
-// the undefined shared constant `q`, instantiated per analysis like `delta`. What stays
-// scheduler-resolved is only genuine in-episode uncertainty (the nested dispute-2 choice, in the
-// w=1 world).
-//
-// Parameter domain: q=0 makes the observed record unreachable in both worlds and is excluded by
-// Def. 8's E-relevance precondition (E reachable); q=1 zeroes the absence facets'
-// denominators (obsE1empty's D = 1-q) and is excluded wherever an absence facet is queried. Bracket:
-// (0,1] for the found-record facets, (0,1) for obsE1empty/obsE2empty. Illustrative points are 199/200 (lazy
-// housekeeping) and 1/200 (aggressive).
-//
-// Variables: e1, e2 range over the
-// entry-value vocabulary EMPTY/JOB_A/JOB_B/DEL_A/DEL_B; st is the stage counter, [0..7].
-// These are exactly the variables of Listing lst:acme-case, so the reachable states are
-// exactly those drawn in fig:acme-mdp.
-//
-// No action annotation: the program carries no state variable recording the incoming action.
-// No guard, label or property ever reads which action was taken (which action occurred is
-// exactly what is to be inferred), so such a variable would only split states that agree on
-// every model variable, leaving every facet probability unchanged.
-//
-// World-restriction selector (paper Sec. 5.1, Defs. 6-7, realized as in Sec. 6): the undefined
-// constant `w`, named as in the paper and in eps.prism, selects which world is built from this
-// one source.
-//   w = 0 : free, with both subA and skipA enabled at the decision state (st=0)
-//   w = 1 : the submit_A world (the target world); skipA deleted via the `w!=1` guard
-//   w = 2 : the skip_A world (the competing world); subA deleted via the `w!=2` guard
-// Only 0, 1 and 2 are defined selector values. The guard-conjunct form is a blacklist that fails
-// open: any other integer (say w=5) satisfies both `w!=2` and `w!=1`, leaving both subA and
-// skipA enabled, so it silently degenerates to the free world rather than raising an error. This
-// is the same fail-open shape as eps.prism's `w` selector and carries the same two maintenance
-// invariants (design note below). `q` and `delta` are never selectors: they are framework
-// parameters shared by every world of one analysis.
-//
-// Dispute 2 (what happened to Alice's pending job, printA vs cancelA at st=2, reachable only in
-// the w=1 world) carries no selector. It is never a hypothesis of the analysis but an in-episode
-// choice the case leaves unresolved, so it always stays a scheduler choice, like mu/skipMu in
-// eps.prism.
-//
-// Restriction-faithfulness, argued in prose:
-//   (a) The selector conjunct `w!=2` appears only on `subA`'s guard and `w!=1` only on
-//       `skipA`'s guard, so instantiating w deletes exactly the competing candidate action at
-//       the decision state (st=0) and touches no other command. `printA`, `cancelA`, `iota`,
-//       `subB1`, `subB2`, `printB1`, `printB2`, `noPend`, `housekeep` carry no `w` conjunct.
-//   (b) Single-choice assumption (paper Def. 6, Sec. 5.1): `subA`/`skipA` are the only actions
-//       enabled at st=0 and are mutually exclusive there (each consumes the decision by moving to
-//       st=1). `printA`/`cancelA` are enabled only at st=2 when `e1=JOB_A`, never at st=0, so they
-//       never compete with the candidates. `printB1`, guarded by `e1=JOB_B`, is disjoint from
-//       printA/cancelA by construction (e1 cannot simultaneously equal JOB_A and JOB_B).
-//   (c) `iota` is the explicit idle action on the absorbing acquisition stage (st=7), which is
-//       why no state deadlocks in any of the three worlds. The notebook asserts this on every
-//       build it runs.
-//
-// Outcome-closedness: every facet reads the directory at the absorbing acquisition stage, which
-// is well-formed only if that stage is reached with probability 1 under every scheduler. It is:
-// every command strictly advances `st` until the `iota` self-loop, and at least one command is
-// enabled at every reachable st<7 valuation in every world, so each facet's own st=7 conjunct
-// is reached almost surely.
-//
-// No facet holds at the source state: every entry starts EMPTY and st=0, so none of the four
-// label facets (obsE1andE2, obsE2only, obsE2empty, obsE1empty) is satisfied there.
-//
-// Three directory invariants of the stage ladder (st=0..7):
-//   (I1) Every reachable state with st=5 has exactly one of e1,e2 equal to JOB_B and neither
-//        equal to JOB_A. That is what makes the two `printB2` commands guard-disjoint and total.
-//   (I2) No reachable state with st>=6 holds an active job (JOB_A or JOB_B) in either entry.
-//        That is what makes the unconditional `(e1'=EMPTY)&(e2'=EMPTY)` reclaim branch of
-//        `housekeep` mean exactly "clear every deletion record", never destroy an active job.
-//   (I3) Every reachable state with st=6 holds at least one entry in {DEL_A, DEL_B}, because
-//        `printB2` has just written a DEL_B on every path. That guarantees the two `housekeep`
-//        branches land on distinct successor states, so the survival lottery is never vacuous
-//        (and Storm's builder never merges its two branches into one edge).
-//
-// Structural note: with w fixed and q, delta instantiated, the skip_A world (w=2) collapses to a
-// DTMC on its reachable part, so the paper's DTMC point-value clause applies to it directly. The
-// submit_A world (w=1) keeps nondeterminism:
-// the nested dispute-2 choice, genuine in-episode uncertainty (the case leaves Alice's second
-// action unresolved). The facets obsE1andE2, obsE2only and obsE2empty are invariant under that
-// choice: printA/cancelA write e1 only, the downstream e2 dynamics coincide, and Bob's second job
-// overwrites e1 on its reuse branch either way, so their Pmin/Pmax coincide even there (the
-// facet-invariance generalization of the DTMC clause). obsE1empty (over e1)
-// is not invariant under it, by design: its min/max genuinely differ with dispute 2 open, and that
-// spread is the artifact's native Definition 10 interval row. `subB2`'s placement race (st=4) and
-// `housekeep`'s lottery (st=6) are probabilistic branches, never scheduler choices.
-//
-// Cancellation lemma: the found-record facets are decided before the lottery and survive it with
-// the shared factor q. obsE1andE2 has probability (1-delta)*q under submit_A and delta*q under
-// skip_A, so its likelihood ratio is (1-delta)/delta for every q; obsE2only has q and delta*q,
-// ratio 1/delta. The survival factor cancels across the two worlds because it is shared. Both
-// probabilities are polynomials of degree <= 1 in q (the lottery draws once per path), so the two
-// instantiated q points suffice to prove the identity for all q.
-//
-// Design note on the restriction mechanism (carried over from eps.prism): the selector conjuncts
-// delete the competing command globally rather than only at the decision state, coinciding with
-// Sec. 5.1's per-decision-state deletion here because subA/skipA are only ever enabled at st=0
-// (obligation (b) above). Two fail-open maintenance invariants carry over unchanged: any new
-// candidate action must carry its own selector conjunct (the blacklist form does not delete
-// unknown candidates), and candidate actions must remain enabled only at the decision state.
-//
-// Deterministic prefix: in the w=1 world, every transition from the source state (the empty
-// directory at st=0) up to the open dispute-2 choice (st=2) is forced. Dispute 1 is
-// resolved by the world restriction itself (only subA enabled) and `subB1` is a single-branch
-// (probability 1) command, so a value read at the initial state equals the value read at the
-// source state, which is what the paper's evaluation at s_init (Sec. 6, step 2) requires.
-//
-// Observation-facet independence (paper Sec. 4.2): all four labels
-// "obsE1andE2", "obsE2only", "obsE2empty" and "obsE1empty" range over the directory variables and
-// the ordinary stage-counter variable st only, and mention no action.
-// Which action occurred is exactly what is to be inferred, so no evidence facet may ever inspect
-// it. The st=7 conjuncts fix when the evidence is read (at acquisition, the absorbing stage),
-// never what it says.
+// q (housekeeping survival) is a parameter like delta, not a scheduler
+// choice: the spooler config is the same in both worlds.
+// q in (0,1] for the found-record facets, (0,1) for obsE1empty/obsE2empty.
+// For obsE1andE2 the LR is (1-delta)/delta for every q.
 
 mdp
 
-// Undefined constants, instantiated per world/parameter at build time via
-// SymbolicModelDescription(...).parse_constant_definitions (see the notebooks'
-// plain-storm-helper block).
+// set per world/analysis via parse_constant_definitions
 const int w;        // 0 = free, 1 = submit_A world, 2 = skip_A world
-const double delta; // misallocation rate (placement, not existence), instantiated as an exact
-                    // rational string
-const double q;     // housekeeping survival over the episode: unknown standing configuration of
-                    // the spooler (framework condition), shared by both worlds, instantiated per
-                    // analysis like delta as an exact rational string. Bracket (0,1] for the
-                    // found-record facets, (0,1) for the absence facets (header note above).
-                    // Illustrative points: 199/200 (lazy), 1/200 (aggressive).
+const double delta; // misallocation rate (where job 2 lands, not whether it prints)
+const double q;     // housekeeping survival, e.g. 199/200 (lazy) or 1/200 (aggressive)
 
 // Directory entry values.
 const int EMPTY = 0;
@@ -148,75 +33,47 @@ module acme
 
   e1  : [0..4] init EMPTY; // directory entry 1
   e2  : [0..4] init EMPTY; // directory entry 2
-  st  : [0..7] init 0;     // stage counter, stages 0..7
+  st  : [0..7] init 0;     // stage counter
 
-  // st=0: the decision state (dispute 1). Only these two commands carry
-  // a w conjunct anywhere in this file. skipA is a pure no-op on the directory: Alice simply
-  // never submits.
+  // st=0: dispute 1. skipA = Alice never submits.
   [subA]  st=0 & w!=2 -> (e1'=JOB_A) & (st'=1);
   [skipA] st=0 & w!=1 ->               (st'=1);
 
-  // st=1: Bob's conceded first submission, guard-disjoint on which entry is free, no
-  // nondeterminism. Both forms share the label `subB1`: it is the same conceded event whichever
-  // entry it lands in.
+  // st=1: Bob's first job, into whichever entry is free
   [subB1] st=1 & e1=JOB_A -> (e2'=JOB_B) & (st'=2);
   [subB1] st=1 & e1=EMPTY -> (e1'=JOB_B) & (st'=2);
 
-  // st=2: the open dispute 2 (nested in the w=1 world, no selector: a scheduler choice), plus
-  // the deterministic print of Bob's own first job when it landed in e1 (skip_A world).
+  // st=2
   [printA]  st=2 & e1=JOB_A -> (e1'=DEL_A) & (st'=3);
   [cancelA] st=2 & e1=JOB_A -> (e1'=EMPTY) & (st'=3);
   [printB1] st=2 & e1=JOB_B -> (e1'=DEL_B) & (st'=3);
 
-  // st=3: print of Bob's first job when it landed in e2 (submit_A world), guard-disjoint, no
-  // nondeterminism.
+  // st=3: print Bob's job if it is in e2
   [printB1] st=3 & e2=JOB_B -> (e2'=DEL_B) & (st'=4);
   [noPend]  st=3 & e2=EMPTY ->               (st'=4);
 
-  // st=4: Bob's second submission, the whole placement race. No guard
-  // beyond st=4: it fires identically regardless of world or dispute-2 outcome, and both
-  // branches print (delta decides where, never whether). With probability 1-delta the allocator
-  // correctly reuses the first now-unallocated entry (e1, rule (a): a deletion record or an
-  // empty entry is equally reusable); with probability delta it misses that entry and falls
-  // through to e2 instead.
+  // st=4: Bob's second job. Reuses e1 w.p. 1-delta, falls through to e2 w.p. delta.
   [subB2] st=4 ->
       (1-delta): (e1'=JOB_B) & (st'=5)
     + delta:     (e2'=JOB_B) & (st'=5);
 
-  // st=5: print of Bob's second job, wherever it landed, guard-disjoint on which entry now
-  // holds JOB_B (invariant I1).
+  // st=5: exactly one entry holds JOB_B here
   [printB2] st=5 & e1=JOB_B -> (e1'=DEL_B) & (st'=6);
   [printB2] st=5 & e2=JOB_B -> (e2'=DEL_B) & (st'=6);
 
-  // st=6: one reclamation lottery per run, at the shared framework rate q: a single
-  // success/failure draw, whose failure branch clears both entries at once. `housekeep` names
-  // the event, the housekeeping window passing over the job directory, whose q-branch leaves the
-  // records intact and whose (1-q)-branch purges them all at once. Invariant I2 guarantees
-  // neither entry holds an active job by now, so this can never destroy one; invariant I3
-  // guarantees at least one entry holds a deletion record, so the two branches below are always
-  // genuinely distinct edges.
+  // st=6: housekeeping, one draw per run. Records survive w.p. q, else both
+  // entries are cleared. No active job is left at this point.
   [housekeep] st=6 ->
       q:     (st'=7)
     + (1-q): (e1'=EMPTY) & (e2'=EMPTY) & (st'=7);
 
-  // st=7: the absorbing acquisition stage. Explicit idle action, no w conjunct, prevents
-  // deadlock.
+  // st=7: acquisition, absorbing
   [iota] st=7 -> (st'=7);
 
 endmodule
 
-// State counts (the reachable sizes of each restricted world).
-//
-// The counts differ between the two delta values because Storm's exact sparse builder does not
-// materialize a branch whose weight evaluates to exactly zero: at delta=0 the [subB2] command's
-// fall-through branch has weight exactly zero and is dropped as an edge entirely. Bob's second
-// job still prints with certainty at delta=0 in every world, because it simply always lands via
-// the reuse branch instead of ever falling through, so this shrinkage is a state-count
-// bookkeeping fact, never a dropped print. The same convention applies
-// to q: at q=1 the (1-q) reclaim branch would drop and at q=0 the survive branch would, but both
-// values lie outside the parameter bracket (header note above), and for every q in (0,1) both
-// branch weights are nonzero, so the counts below are q-invariant over the whole bracket. They
-// are recorded at the lazy illustrative point q=199/200.
+// Reachable states (q=199/200; same for any q in (0,1)).
+// At delta=0 Storm drops the zero-weight subB2 branch, hence fewer states.
 //
 // w=0 delta=1/1000 q=199/200 states=25 choices=27
 // w=1 delta=1/1000 q=199/200 states=17 choices=18
@@ -226,32 +83,14 @@ endmodule
 // w=2 delta=0 q=199/200 states=9 choices=9
 //
 
-// Observation facet obsE1andE2, the paper's facet E: both entries hold a deletion record owned by
-// Bob at the absorbing acquisition stage, the directory exactly as the examiners found it. Ranges
-// over e1, e2 and the ordinary stage counter st only. A label adds no states, so it changes none
-// of the state counts above.
+// Facet E: both entries hold Bob's deletion record at acquisition
 label "obsE1andE2" = e1=DEL_B & e2=DEL_B & st=7;
 
-// Observation facet obsE2only: entry e2 holds a deletion record owned by
-// Bob and the episode has reached the absorbing acquisition stage. This is the found-record evidence
-// (e2 = del_B) read at acquisition instead of ever-holds. st is an ordinary model variable; the
-// conjunct fixes when the evidence is read, not what it says. A label
-// adds no states, so it changes none of the state counts above.
+// e2 holds Bob's deletion record at acquisition, e1 ignored
 label "obsE2only" = e2=DEL_B & st=7;
 
-// Observation facet obsE2empty: entry e2 is EMPTY and the episode has
-// reached the absorbing acquisition stage. This is the absence counterpart of the
-// found-record evidence, read at acquisition. Ranges over e2 and the ordinary stage counter st only.
-// The st=7 conjunct is the vacuity fix: every entry starts EMPTY (device rule 5), so the bare
-// ever-holds reading F(e2=EMPTY) is vacuously 1 in every world and carries no evidential
-// content; only the at-acquisition conjunct makes this facet meaningful. A label adds no states,
-// so it changes none of the state counts above.
+// e2 empty at acquisition. Without st=7 this would hold trivially at the start.
 label "obsE2empty" = e2=EMPTY & st=7;
 
-// Observation facet obsE1empty: entry e1 is EMPTY at the absorbing acquisition stage, the e1-absence
-// facet. Ranges over e1 and the ordinary stage counter st only. Unlike the e2 facets,
-// obsE1empty is not invariant under the nested dispute-2 choice (printA/cancelA write e1), so with
-// dispute 2 open its min/max genuinely differ. This is the Definition 10 interval row of the ACME table (floor
-// exactly 1, ceiling 1 + delta*q/(1-q)). Queried only for q in (0,1), where its competing-world
-// probability is 1-q.
+// e1 empty at acquisition. Depends on dispute 2, so min != max (Def. 10 interval).
 label "obsE1empty" = e1=EMPTY & st=7;

@@ -1,48 +1,37 @@
 #!/usr/bin/env python3
-"""Emacs-free tangle-and-check for the literate org notebooks.
+"""Runs the code blocks of the org notebooks without Emacs.
 
-Each notebook is a set of named `#+begin_src sh` blocks whose `<<'PY' ... PY`
-heredoc holds the actual Python, plus a `<<plain-storm-helper>>` noweb helper.
-This script tangles every runnable block: it extracts the Python, expands the
-noweb reference, runs it with this interpreter, and diffs the fresh stdout
-against the block's recorded `#+RESULTS:` byte for byte. It also checks every
-LaTeX table a block writes (for example ../build/tables/acme_case_table.tex): the
-file is deleted before the run, so a stale copy from an earlier run cannot pass,
-and afterwards it must exist and equal, byte for byte, the fragment recorded at
-the end of that block's `#+RESULTS:` (each table block prints the fragment it
-writes). The committed notebook is therefore the reference for the tables too.
+Extracts the Python heredoc from each named sh block, expands the
+<<plain-storm-helper>> noweb reference, runs it and compares stdout with the
+block's #+RESULTS: byte for byte. LaTeX tables a block writes are deleted
+first and must afterwards match the end of the recorded results.
 
-    python3 computation/scripts/run_notebook_code.py               # tangle in memory, run, diff
-    python3 computation/scripts/run_notebook_code.py --tangle DIR   # also write the tangled .py files
-                                                        # under DIR/<notebook>/<block>.py and
-                                                        # run those (inspectable reproduction)
+    python3 computation/scripts/run_notebook_code.py
+    python3 computation/scripts/run_notebook_code.py --tangle DIR
 
-Exits 0 with "notebooks: N/N byte-identical" on success, otherwise non-zero and
-lists the first differing block. No Emacs or org-babel needed: the notebooks
-stay the source of truth, and this just re-runs them headlessly.
+With --tangle the blocks are written to DIR/<notebook>/<block>.py and run
+from there. Exits non-zero if any block differs.
 """
 import re
 import subprocess
 import sys
 from pathlib import Path
 
-# This script lives in computation/scripts/; the notebooks sit one level up in
-# computation/, and their code assumes that directory as CWD (../models/*, ../.venv).
-# HERE is therefore the notebook dir, not this file's dir.
+# Notebook directory (computation/), used as CWD for the blocks
 HERE = Path(__file__).resolve().parent.parent
 NOTEBOOKS = ["eps.org", "acme.org"]
 HELPER = "plain-storm-helper"
 
 
 def parse_src_blocks(text):
-    """name -> raw body between #+begin_src and #+end_src."""
+    """Maps block names to the text between #+begin_src and #+end_src."""
     return dict(
         re.findall(r"#\+name: (\S+)\n#\+begin_src[^\n]*\n(.*?)#\+end_src", text, re.S)
     )
 
 
 def recorded_results(text, name):
-    """The recorded output for `name`, normalized to plain text, or None."""
+    """Returns the recorded output of a block as plain text, or None."""
     m = re.search(
         rf"#\+RESULTS: {re.escape(name)}\n"
         r"(#\+begin_example\n.*?#\+end_example|(?:: [^\n]*\n?)+)",
@@ -68,20 +57,18 @@ def recorded_results(text, name):
 
 
 def tangle(body, helper_body):
-    """Extract the heredoc Python from an sh block and expand the noweb helper."""
+    """Extracts the heredoc Python from an sh block and expands the helper."""
     inner = body.split("<<'PY'\n", 1)[1].rsplit("PY\n", 1)[0]
     return inner.replace("<<" + HELPER + ">>", helper_body.rstrip("\n"))
 
 
 def generated_tex(block_body):
-    """Paths (relative to the notebook dir) of the LaTeX tables a block writes, if any.
-    The tables land under ../build/tables/; this matches any ../*.tex the block opens."""
+    """Returns the ../*.tex paths a block opens, relative to the notebook dir."""
     return sorted(set(re.findall(r'open\(\s*"(\.\./[^"]+\.tex)"', block_body)))
 
 
 def run_block(src, tangle_path):
-    """Run the tangled Python (from a file if tangle_path given, else via stdin),
-    always with the notebook dir as CWD so ../models/ and ../.venv paths resolve."""
+    """Runs the tangled code from tangle_path if given, else via stdin."""
     if tangle_path is not None:
         tangle_path.parent.mkdir(parents=True, exist_ok=True)
         tangle_path.write_text(src)
@@ -108,7 +95,7 @@ def main():
             failures.append(f"{nb}: missing noweb helper block '{HELPER}'")
             continue
 
-        # remove every table a block writes, so only this run's output can be checked
+        # Remove old tables so stale files cannot pass
         for body in blocks.values():
             for p in generated_tex(body):
                 (HERE / p).unlink(missing_ok=True)
@@ -118,7 +105,7 @@ def main():
                 continue
             want = recorded_results(text, name)
             if want is None:
-                continue  # block without recorded results -> not gated
+                continue  # no recorded results
             total += 1
             src = tangle(body, helper)
             path = (tangle_dir / Path(nb).stem / f"{name}.py") if tangle_dir else None
@@ -131,7 +118,7 @@ def main():
                     f"{nb} [{name}]: results differ.\n"
                     f"--- recorded ---\n{want}\n--- fresh ---\n{proc.stdout}"
                 )
-            # each written table must be the fragment recorded in this block's results
+            # Written tables must match the end of the recorded results
             for p in generated_tex(body):
                 if not (HERE / p).exists():
                     failures.append(f"{nb} [{name}]: did not write {p}")

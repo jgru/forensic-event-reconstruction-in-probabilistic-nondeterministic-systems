@@ -1,22 +1,5 @@
-// eps.props: named properties for the epsilon-program, selected by name and never by index,
-// reused identically in both restricted worlds (paper Sec. 5.2).
-//
-// F "obsC" is the observation event of Eqs. (2) and (3) (paper Sec. 5.1) under the outcome
-// reading: the side trace c=1 is present at the acquired state (the label carries the d=1
-// acquisition conjunct, which is encoding bookkeeping, not evidence). obsC_min/obsC_max are
-// the two scheduler-extremal queries (Pmin/Pmax) run against whichever world (w=1 or w=2) has
-// been instantiated. The same property text serves both worlds, so the observation is the
-// same in both by construction, not only by promise. The names follow the facet-lockstep
-// convention (facet name + _min/_max).
+// epsilon-program facets, min/max per facet. Same properties for every w.
 
+// side trace present at acquisition
 "obsC_min": Pmin=? [F "obsC"];
 "obsC_max": Pmax=? [F "obsC"];
-
-// F "obsCever" is the ever-holds reading of the same trace: a computational device behind
-// the survival factorization (obsC_max = obsCever value, obsC_min = (1-phi) times it, per
-// world), never an observation under the outcome semantics. Its per-world value is
-// scheduler-free, because the trace is decided before the window opens (so ever_min =
-// ever_max).
-
-"obsCever_min": Pmin=? [F "obsCever"];
-"obsCever_max": Pmax=? [F "obsCever"];

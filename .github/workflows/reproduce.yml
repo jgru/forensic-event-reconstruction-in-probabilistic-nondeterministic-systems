@@ -1,8 +1,7 @@
 name: reproduce
 
-# Runs reproduce.sh on every push, two ways: natively with a pip-installed stormpy (the
-# README's native path) and through the documented Docker image (movesrwth/stormpy:1.14.0).
-# Each runs the fast smoke check first, then the full byte-for-byte reproduction.
+# Runs reproduce.sh with a pip-installed stormpy and in the Docker image,
+# first the smoke check, then the full run.
 on:
   push:
   pull_request:

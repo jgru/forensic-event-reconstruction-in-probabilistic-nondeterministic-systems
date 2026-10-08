@@ -1,5 +1,3 @@
-# Keep the image to what reproduce.sh needs: host virtualenvs would shadow the
-# image's interpreter, and a stale build/ would be picked up by the run.
 .git
 .github
 .venv

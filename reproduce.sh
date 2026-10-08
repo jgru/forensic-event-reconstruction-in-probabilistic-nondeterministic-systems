@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
-# Reproduce the artifacts.
+# Reproduces the results of the paper.
 #
-#   ./reproduce.sh           tangle both notebooks, run every code block, and check the
-#                            recorded results
-#   ./reproduce.sh --smoke   fast check only: report the toolchain and run one
-#                            epsilon-program query. Prints "SMOKE OK"
+#   ./reproduce.sh           run the unit tests and all notebook blocks, compare
+#                            with the recorded results, write the size tables
+#   ./reproduce.sh --smoke   only print the toolchain and run one query
 #
-# On failure abort with a non-zero exit
+# Exits non-zero on failure.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# An explicit PYTHON=... wins; otherwise prefer the project venv, then python3.
+# Use $PYTHON if set, else .venv, else python3
 if [ -z "${PYTHON:-}" ]; then
   if [ -x .venv/bin/python ]; then
     PYTHON=.venv/bin/python

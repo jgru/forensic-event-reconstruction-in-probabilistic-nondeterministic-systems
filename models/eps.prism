@@ -1,139 +1,54 @@
-// eps.prism: the paper's epsilon-program (Listing 1, lst:eps-example), extended with a
-// post-action maintenance window. After the disputed action, a maintenance task mu may or
-// may not run before the state is acquired. The specification leaves this open, so the
-// choice is genuine in-episode, non-candidate nondeterminism, present identically in both
-// worlds. When mu runs it overwrites the side trace (c'=0) with probability phi. One program
-// serves the paper's Example 1 (Sec. 5.2) and its special cases. At phi>0 the four bounds
-// separate and Definition 10 yields the interval [(1-eps)(1-phi)/eps, (1-eps)/(eps(1-phi))]
-// (Example 1, at phi=1/2). At phi=0 the window is irrelevant to the facet and the LR
-// contracts to the point value (1-eps)/eps. At eps=0 and phi=0 the boolean-SE recovery
-// corner (Sec. 5.3) is unchanged.
+// epsilon-program (Listing 1 / fig:eps-mdp) with a maintenance window after
+// the disputed action: task mu may or may not run before acquisition, and
+// when it runs it erases the side trace w.p. phi. Used for Example 1.
+// phi=0 gives the point value (1-eps)/eps, phi>0 the interval
+// [(1-eps)(1-phi)/eps, (1-eps)/(eps(1-phi))].
 //
-// Variable names follow Listing 1 in the paper. `a` is the action-taken flag (0 before the
-// disputed action, 1 after), `b` the shared artifact, `c` the side trace, and `d` the
-// maintenance-window flag (0 = window still open, 1 = closed/acquired). sig1 (the paper's
-// action AI, "sigma_1") almost always leaves the side trace c=1 (probability 1-eps) and
-// only rarely does not (probability eps). sig2 (the paper's action AJ, "sigma_2") is the
-// mirror image. Both actions set the shared artifact b=1. The variables are exactly those of
-// Listing 1, so the reachable states are exactly s0..s4 of fig:eps-mdp.
+// Selector w (Sec. 5.1):
+//   w = 0 : free, sig1 and sig2 both enabled
+//   w = 1 : sig1 world (AI), sig2 removed
+//   w = 2 : sig2 world (AJ), sig1 removed
+// mu/skipMu are not candidates, so they never get a w conjunct.
 //
-// Observation semantics (outcome reading): the observation is a facet of the acquired state,
-// the absorbing outcome the episode ends in, not an ever-holds path event. The label "obsC"
-// therefore carries the acquisition conjunct d=1 (the maintenance window is done, and d=1
-// implies a=1, so it already marks the acquired state): the side trace counts only if it is
-// still present when the state is acquired. The conjunct is bookkeeping of the encoding (when
-// the evidence is read), never part of the evidence (what it says). "obsCever" is the
-// ever-holds reading, kept only as the cross-check device behind the survival factorization.
-// Under the outcome semantics it is a computational device, not a licit observation.
-//
-// Outcome-closedness (the well-formedness condition): every run reaches an absorbing acquired
-// state with probability 1 under every scheduler, because every command strictly advances the
-// two-stage ladder (a=0 -> a=1&d=0 -> d=1) until only iota remains. The iota guard a=1 & d=1
-// is load-bearing here: a bare a=1 guard would let a scheduler idle forever at the open window
-// and break almost-sure absorption.
-//
-// No action annotation: the program carries no state variable recording the incoming action.
-// No guard, label or property ever reads which action was taken (which action occurred is
-// exactly what is to be inferred), so such a variable would only split states that agree on
-// every model variable, leaving every facet probability unchanged.
-//
-// World-restriction selector (paper Sec. 5.1, Defs. 6-7, realized as in Sec. 6): the undefined
-// constant `w` selects which world is built from this one source.
-//   w = 0 : the free/unrestricted world, with both sig1 and sig2 enabled at a=0
-//   w = 1 : the sig1-world (target world AI); sig2 is deleted via the `w!=1` guard
-//   w = 2 : the sig2-world (competing world AJ); sig1 is deleted via the `w!=2` guard
-//
-// Restriction-faithfulness, argued in prose here:
-//   (a) The selector conjunct `w!=2` appears only on the `sig1` command's guard and `w!=1`
-//       only on the `sig2` command's guard, so instantiating `w` deletes exactly the
-//       competing candidate action at the single decision state (a=0) and touches no other
-//       command. `mu`, `skipMu` and `iota` carry no `w` conjunct at all.
-//   (b) Single-choice assumption (paper Def. 6, Sec. 5.1): `sig1` and
-//       `sig2` are the only actions enabled at a=0, and they are mutually exclusive there
-//       because each consumes the pending action by setting a'=1. No third action is enabled
-//       at that state (`mu`/`skipMu` are guarded by a=1 & d=0, `iota` by a=1 & d=1, both
-//       disjoint from a=0). The restricted worlds are not DTMCs: the mu/skipMu window
-//       is a genuine non-candidate choice in every world. Point values instead arise as a
-//       facet-invariance special case. At phi=0 the window is irrelevant to
-//       every facet, so Pmin = Pmax even though two choices remain (paper, "Point Values as
-//       the Special Case", generalized). At phi>0 the invariance breaks by design, and that
-//       spread is Example 1's interval.
-//   (c) `iota` is the explicit idle action on the absorbing acquired stage (a=1 & d=1), which
-//       is why no state deadlocks in any of the three worlds. Storm would otherwise silently
-//       self-loop and label a stuck state.
-//
-// Design note on the restriction mechanism: the `w` conjunct deletes the competing command
-// globally, whereas Sec. 5.1 prescribes deletion at decision states only. The two coincide on
-// this program because sig1/sig2 are enabled solely at the single decision state a=0
-// (obligation (b) above). Two maintenance invariants follow, both fail-open under this form:
-// any new candidate action must carry its own selector conjunct, and candidate actions must
-// remain enabled only at decision states. mu/skipMu are not candidates: whether the
-// maintenance task ran is an in-episode realization no hypothesis disputes, so no selector
-// may ever touch their guards.
-//
-// Zero-weight-branch convention (the same note appears in acme_case.prism): Storm's exact
-// sparse builder does not materialize a branch whose weight evaluates to exactly zero. At
-// eps=0 the sig1 eps-branch and sig2 eps-branch drop. At phi=0 the mu erase-branch drops,
-// leaving mu and skipMu as two distinct choices with identical effect on every model
-// variable: deliberately distinct edges, equal in measure over every facet (the phi=0
-// invariance above).
-//
-// Observation-facet independence (paper Sec. 4.2): all the
-// labels below range over the model variables {c, d} only and mention no action. Which
-// action occurred is exactly what is to be inferred, so no evidence facet may ever inspect it.
+// At eps=0 or phi=0 Storm drops the zero-weight branches.
 
 mdp
 
-// Undefined constants, instantiated per world/parameter at build time via
-// SymbolicModelDescription(...).parse_constant_definitions (see the notebooks'
-// plain-storm-helper block).
+// set per world/analysis via parse_constant_definitions
 const int w;        // 0 = free, 1 = sig1-world, 2 = sig2-world
-const double eps;   // epsilon, instantiated as an exact rational string
-const double phi;   // maintenance-window erase rate, instantiated as an exact rational
-                    // string: a framework parameter like eps (a documented device rate),
-                    // never scheduler-resolved. The occurrence of the window (mu vs skipMu)
-                    // is the schedulable episode realization.
+const double eps;   // epsilon
+const double phi;   // erase rate of mu; whether mu runs is left to the scheduler
 
 module eps
 
-  a : [0..1] init 0;   // action-taken flag: 0 before the disputed action, 1 after
+  a : [0..1] init 0;   // action taken
   b : [0..1] init 0;   // shared artifact both candidates produce
   c : [0..1] init 0;   // side trace: reliable under sig1, rare under sig2
-  d : [0..1] init 0;   // maintenance window: 0 = still open, 1 = closed/acquired
+  d : [0..1] init 0;   // maintenance window: 0 = open, 1 = closed/acquired
 
-  // AI / sigma_1: reliably leaves c=1 (prob 1-eps), rarely does not (prob eps).
-  // Guarded additionally by w!=2 so the sig2-world (w=2) deletes this command.
+  // AI / sigma_1
   [sig1] a=0 & w!=2 ->
       (1-eps): (a'=1) & (b'=1) & (c'=1)
     +    eps : (a'=1) & (b'=1);
 
-  // AJ / sigma_2: mirror of sig1, with eps and 1-eps swapped (Listing 1's swap).
-  // Guarded additionally by w!=1 so the sig1-world (w=1) deletes this command.
+  // AJ / sigma_2, eps and 1-eps swapped
   [sig2] a=0 & w!=1 ->
          eps : (a'=1) & (b'=1) & (c'=1)
     + (1-eps): (a'=1) & (b'=1);
 
-  // The maintenance window: the run's one genuine non-candidate choice. mu runs the task,
-  // erasing the side trace with probability phi, and skipMu does not. Both close the window
-  // (d'=1). Neither carries a `w` conjunct, so the choice exists identically in every world.
+  // maintenance window: mu erases c w.p. phi, skipMu does nothing
   [mu]     a=1 & d=0 -> phi: (d'=1) & (c'=0)
                      + (1-phi): (d'=1);
   [skipMu] a=1 & d=0 -> (d'=1);
 
-  // iota: explicit idle action on the absorbing acquired stage (a=1 & d=1). It prevents
-  // deadlock and carries no `w` conjunct. The d=1 conjunct is load-bearing. See the
-  // outcome-closedness header note.
+  // acquired, absorbing. Needs d=1, otherwise the scheduler could idle
+  // forever with the window open.
   [iota] a=1 & d=1 -> (a'=1);
 
 endmodule
 
-// Observation facet (outcome reading): the side trace is present at the acquired state.
-// Ranges over {c, d} only, never the action taken. The d=1 conjunct (the maintenance window
-// is done, and d=1 implies a=1, so d=1 already marks the acquired state) fixes when the
-// evidence is read, never what it says.
+// side trace present at acquisition (facet E)
 label "obsC" = c=1 & d=1;
 
-// Ever-holds reading of the same trace: a computational device behind the
-// survival-factorization cross-check (obsC bounds = obsCever value times {1-phi, 1}),
-// never an observation under the outcome semantics.
+// side trace ever present; only for cross-checking obsC, not an observation
 label "obsCever" = c=1;
