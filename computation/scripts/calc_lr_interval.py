@@ -1,9 +1,9 @@
 """
 The likelihood-ratio assembly ("Forensic Event Reconstruction in
 Probabilistic-Nondeterministic Systems", Section 5): one
-total function that turns the four scheduler-extremal probabilities of Def. 1
-into the evidential likelihood-ratio interval, its Section 5.4 boundary-case
-tag, the Proposition 1 boolean-SE tag, and an ENFSI verbal band for each
+total function that turns the four scheduler-extremal probabilities of Eqs. (2)
+and (3) into the evidential likelihood-ratio interval of Definitions 9 and 10,
+its boundary-case tag, the Proposition 1/2 boolean-SE tag, and an ENFSI verbal band for each
 finite endpoint.
 
 The cross-world pairing rule is the one place this project is easy to get
@@ -42,11 +42,8 @@ from fractions import Fraction
 
 
 class _Infinity:
-    """
-    Singleton +infinity marker for a refuted denominator (a Def. 1 boundary
-    case), never a floating-point value: this module's contract is exactness,
-    and a float infinity would silently break it by contaminating later
-    arithmetic with rounding. Compares equal only to itself.
+    """Singleton +infinity marker for a refuted denominator
+    (Definition 9).
     """
 
     def __repr__(self):
@@ -63,7 +60,7 @@ class _Infinity:
 
 INF = _Infinity()
 
-# One case tag per row of the Section 5.4 boundary-case table, in dispatch
+# One case tag per boundary case of Definitions 8-10, in dispatch
 # order, so callers can assert against a name (lr_interval.CASES[i]) rather
 # than typing the string literal twice.
 CASES = (
@@ -147,7 +144,7 @@ def assemble_lr(n_min, n_max, d_min, d_max):
     The full boundary-case dispatch: four scheduler-extremal `Fraction`
     probabilities in, an `LRResult` out. It validates the input, then
     dispatches through the boundary-convention table in the priority order
-    documented inline, each branch noting the Section 5.4 clause it realizes.
+    documented inline, each branch noting the Definition 8/9/10 clause it realizes.
 
     Raises `ValueError` naming the offending bound if any input is not a
     `Fraction` in [0, 1], or if a minimum exceeds its maximum.
@@ -173,7 +170,7 @@ def assemble_lr(n_min, n_max, d_min, d_max):
 
     # 2. "D_max = 0, N_max > 0": the observation is impossible under every
     #    scheduler of the competing candidate but possible under the target,
-    #    so LR = +inf and the competitor is refuted. Prop. 1 makes this
+    #    so LR = +inf and the competitor is refuted. Props. 1 and 2 make this
     #    exactly the boolean-SE class for the target candidate (sigma1).
     if d_max == 0:
         band_floor, band_ceiling = _bands(INF, INF)
@@ -210,7 +207,7 @@ def assemble_lr(n_min, n_max, d_min, d_max):
         band_floor, band_ceiling = _bands(Fraction(0), ceiling)
         return LRResult("half_open_floor_zero", Fraction(0), ceiling, None, band_floor, band_ceiling, None)
 
-    # 7. Otherwise both minima are strictly positive, so the full Def. 1
+    # 7. Otherwise both minima are strictly positive, so the full Definition 9
     #    cross-world pairing applies. The interval contracts to a point (the
     #    "Point Values as the Special Case") exactly when floor and ceiling
     #    coincide.

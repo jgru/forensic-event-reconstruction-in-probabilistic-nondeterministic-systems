@@ -9,7 +9,7 @@
 // Housekeeping is a framework parameter, not a scheduler choice. The housekeeping
 // configuration is a standing property of the one physical spooler, fixed before the episode
 // and identical under both hypotheses: an unknown element of the framework of circumstances,
-// not a choice made during the episode. Were the scheduler to resolve it, Def. 1's cross-world
+// not a choice made during the episode. Were the scheduler to resolve it, Definition 9's cross-world
 // assembly could pair one configuration in the numerator world with another in the denominator
 // world, giving interval endpoints no coherent state of affairs attains. Survival is therefore
 // the undefined shared constant `q`, instantiated per analysis like `delta`. What stays
@@ -17,7 +17,7 @@
 // d1=1,d2=0 world).
 //
 // Parameter domain: q=0 makes the observed record unreachable in both worlds and is excluded by
-// Sec. 5's well-formedness precondition (E reachable); q=1 zeroes the absence facets'
+// Def. 8's E-relevance precondition (E reachable); q=1 zeroes the absence facets'
 // denominators (obsE1empty's D = 1-q) and is excluded wherever an absence facet is queried. Bracket:
 // (0,1] for the found-record facets, (0,1) for obsE1empty/obsE2empty. Illustrative points are 199/200 (lazy
 // housekeeping) and 1/200 (aggressive).
@@ -32,7 +32,7 @@
 // exactly what is to be inferred), so such a variable would only split states that agree on
 // every model variable, leaving every facet probability unchanged.
 //
-// World-restriction selectors (paper Sec. 5.1, `sec:pe`):
+// World-restriction selectors (paper Sec. 5.1, Defs. 6-7, realized as in Sec. 6):
 //   d1 = 0 : free, with both subA and skipA enabled at the dispute-1 decision state (st=0)
 //   d1 = 1 : the submit_A world (the target world); skipA deleted via `d1!=1` guard
 //   d1 = 2 : the skip_A world (the competing world); subA deleted via `d1!=2` guard
@@ -54,7 +54,7 @@
 //       `printA`'s guard and `d2!=1` only on `cancelA`'s guard, touching nothing at decision
 //       state 2 (st=2) but those two commands. `iota`, `subB1`, `subB2`, `printB1`, `printB2`,
 //       `noPend`, `housekeep` carry no `d1`/`d2` conjunct at all.
-//   (b) Single-choice facts of Prop. 1 (paper Sec. 5.4, `prop:grounding`): `subA`/`skipA`
+//   (b) Single-choice assumption (paper Def. 6, Sec. 5.1): `subA`/`skipA`
 //       are the only actions enabled at st=0 and are mutually exclusive there (each consumes
 //       the decision by moving to st=1); `printA`/`cancelA` are the only actions enabled at
 //       st=2 when `e1=JOB_A` and are mutually exclusive there (each consumes the decision by
@@ -95,7 +95,7 @@
 // printA/cancelA write e1 only and the downstream e2 dynamics coincide, so their Pmin/Pmax
 // coincide even there (the facet-invariance generalization of the DTMC clause). obsE1empty (over e1)
 // is not invariant under it, by design: its min/max genuinely differ with d2 free, and that
-// spread is the artifact's native Def. 1 interval row. `subB2`'s placement race (st=4) and
+// spread is the artifact's native Definition 10 interval row. `subB2`'s placement race (st=4) and
 // `housekeep`'s lottery (st=6) are probabilistic branches, never scheduler choices.
 //
 // Cancellation lemma: in every world, bounds(obsE2only) = q * bounds(obsE) elementwise. The record
@@ -119,9 +119,9 @@
 // directory at st=0) up to the dispute-2 decision state (st=2) is forced. Dispute 1 is
 // resolved by the world restriction itself (only subA enabled) and `subB1` is a single-branch
 // (probability 1) command, so a value read at the initial state equals the value read at the
-// source state, which is what the paper's "read from s" clause (Sec. 5) requires.
+// source state, which is what the paper's evaluation at s_init (Sec. 6, step 2) requires.
 //
-// Observation-facet independence (paper Sec. 4.1 closing remark + Sec. 5.2): all four labels
+// Observation-facet independence (paper Sec. 4.2): all four labels
 // "obsE", "obsE2only", "obsE2empty" and "obsE1empty" range over directory variables only (and, for the
 // at-acquisition facets, the ordinary stage-counter variable st), and mention no action.
 // Which action occurred is exactly what is to be inferred, so no evidence facet may ever inspect
@@ -269,7 +269,7 @@ label "obsE2empty" = e2=EMPTY & st=7;
 // Observation facet obsE1empty: entry e1 is EMPTY at the absorbing acquisition stage, the e1-absence
 // facet. Ranges over e1 and the ordinary stage counter st only. Unlike the e2 facets,
 // obsE1empty is not invariant under the nested dispute-2 choice (printA/cancelA write e1), so with d2
-// free its min/max genuinely differ. This is the Def. 1 interval row of the ACME table (floor
+// free its min/max genuinely differ. This is the Definition 10 interval row of the ACME table (floor
 // exactly 1, ceiling 1 + delta*q/(1-q)). Queried only for q in (0,1), where its competing-world
 // probability is 1-q.
 label "obsE1empty" = e1=EMPTY & st=7;

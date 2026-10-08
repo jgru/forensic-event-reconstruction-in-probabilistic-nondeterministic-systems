@@ -3,10 +3,11 @@
 // may not run before the state is acquired. The specification leaves this open, so the
 // choice is genuine in-episode, non-candidate nondeterminism, present identically in both
 // worlds. When mu runs it overwrites the side trace (c'=0) with probability phi. One program
-// serves both of the paper's Sec. 5 examples. At phi=0 the window is irrelevant to the facet
-// and the LR contracts to the point value (1-eps)/eps (Example 1). At phi>0 the four bounds
-// separate and Def. 5 yields the interval [(1-eps)(1-phi)/eps, (1-eps)/(eps(1-phi))]
-// (Example 2). At eps=0 and phi=0 the boolean-SE recovery corner is unchanged.
+// serves the paper's Example 1 (Sec. 5.2) and its special cases. At phi>0 the four bounds
+// separate and Definition 10 yields the interval [(1-eps)(1-phi)/eps, (1-eps)/(eps(1-phi))]
+// (Example 1, at phi=1/2). At phi=0 the window is irrelevant to the facet and the LR
+// contracts to the point value (1-eps)/eps. At eps=0 and phi=0 the boolean-SE recovery
+// corner (Sec. 5.3) is unchanged.
 //
 // Variable names follow Listing 1 in the paper. `a` is the action-taken flag (0 before the
 // disputed action, 1 after), `b` the shared artifact, `c` the side trace, and `d` the
@@ -36,7 +37,7 @@
 // exactly what is to be inferred), so such a variable would only split states that agree on
 // every model variable, leaving every facet probability unchanged.
 //
-// World-restriction selector (paper Sec. 5.1, `sec:pe`, restriction): the undefined
+// World-restriction selector (paper Sec. 5.1, Defs. 6-7, realized as in Sec. 6): the undefined
 // constant `w` selects which world is built from this one source.
 //   w = 0 : the free/unrestricted world, with both sig1 and sig2 enabled at a=0
 //   w = 1 : the sig1-world (target world AI); sig2 is deleted via the `w!=1` guard
@@ -47,7 +48,7 @@
 //       only on the `sig2` command's guard, so instantiating `w` deletes exactly the
 //       competing candidate action at the single decision state (a=0) and touches no other
 //       command. `mu`, `skipMu` and `iota` carry no `w` conjunct at all.
-//   (b) Single-choice facts of Prop. 1 (paper Sec. 5.4, `prop:grounding`): `sig1` and
+//   (b) Single-choice assumption (paper Def. 6, Sec. 5.1): `sig1` and
 //       `sig2` are the only actions enabled at a=0, and they are mutually exclusive there
 //       because each consumes the pending action by setting a'=1. No third action is enabled
 //       at that state (`mu`/`skipMu` are guarded by a=1 & d=0, `iota` by a=1 & d=1, both
@@ -56,7 +57,7 @@
 //       facet-invariance special case. At phi=0 the window is irrelevant to
 //       every facet, so Pmin = Pmax even though two choices remain (paper, "Point Values as
 //       the Special Case", generalized). At phi>0 the invariance breaks by design, and that
-//       spread is Example 2's interval.
+//       spread is Example 1's interval.
 //   (c) `iota` is the explicit idle action on the absorbing acquired stage (a=1 & d=1), which
 //       is why no state deadlocks in any of the three worlds. Storm would otherwise silently
 //       self-loop and label a stuck state.
@@ -77,7 +78,7 @@
 // variable: deliberately distinct edges, equal in measure over every facet (the phi=0
 // invariance above).
 //
-// Observation-facet independence (paper Sec. 4.1 closing remark + Sec. 5.2): all the
+// Observation-facet independence (paper Sec. 4.2): all the
 // labels below range over the model variables {c, d} only and mention no action. Which
 // action occurred is exactly what is to be inferred, so no evidence facet may ever inspect it.
 

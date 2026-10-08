@@ -16,6 +16,7 @@ byte-stable and are meant to be re-run on the machine the paper cites.
 Reads only the two model files of each case (plus stormpy), no other repository code.
 """
 import os
+import platform
 import time
 from fractions import Fraction
 from statistics import median
@@ -30,8 +31,10 @@ _TABLES = os.path.join(_DIR, os.pardir, os.pardir, "build", "tables")  # repo/bu
 # warm-up passes, so the figures are steady state rather than first-build/allocator transients.
 REPEATS = 5
 WARMUPS = 2
-# Set by hand, since a Linux container cannot introspect the host it runs on.
-HOST = "Apple MacBook Pro, M1"
+# The machine named in the captions. A container cannot introspect the host it runs on, so the
+# default is only the OS and CPU architecture the interpreter sees; set PEC_HOST to name the
+# machine, e.g. PEC_HOST="a commodity laptop (Apple MacBook Pro, M1)" for the paper's timings.
+HOST = os.environ.get("PEC_HOST") or f"{platform.system()} {platform.machine()}"
 
 stormpy.set_loglevel_error()
 ENV = stormpy.Environment()
@@ -177,7 +180,7 @@ def main():
         "$\\mathcal{M}^{\\id{sub}_A}$ is the open choice between $\\id{print}_A$ and $\\id{cancel}_A$ "
         "at $\\mathit{st}=2$; $\\mathcal{M}^{\\id{skip}_A}$ is a \\ac{DTMC}. Model checking "
         "adds at most "
-        f"{acme_max:.1f}\\,ms per query. Times measured on a commodity laptop ({HOST})."
+        f"{acme_max:.1f}\\,ms per query. Times measured on {HOST}."
     )
     p_acme = write_table(
         "acme_case_models_table.tex", "llrrrr", ACME_HEADER, acme_rows, acme_caption,
@@ -193,9 +196,9 @@ def main():
         "deletes $\\sigma_2$ or $\\sigma_1$), so their reachable sizes are identical and shown "
         "once per point. The extra choices over states are the maintenance-window nondeterminism "
         "($\\mu$ against its skip) at the states where the action has run but the window is still "
-        "open; at $\\varepsilon=0$ the $\\varepsilon$-branch drops, removing the $c=0$ window "
-        f"state. Model checking adds at most {eps_max:.1f}\\,ms per query. Times measured on a "
-        f"commodity laptop ({HOST})."
+        "open; at $\\varepsilon=\\varphi=0$ the $\\varepsilon$-branch drops and no $c=0$ state is "
+        f"reachable. Model checking adds at most {eps_max:.1f}\\,ms per query. Times measured on "
+        f"{HOST}."
     )
     p_eps = write_table(
         "eps_case_models_table.tex", "llrrrr", EPS_HEADER, eps_rows, eps_caption,

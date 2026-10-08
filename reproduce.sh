@@ -48,6 +48,10 @@ PY
   exit 0
 fi
 
+echo "== unit tests: every boundary case of the LR assembly (calc_lr_interval.py) =="
+"$PYTHON" computation/scripts/test_calc_lr_interval.py
+echo
+
 echo "== notebooks: tangle every code block to build/tangled/ and run it, checking the recorded output =="
 "$PYTHON" computation/scripts/run_notebook_code.py --tangle build/tangled
 echo
