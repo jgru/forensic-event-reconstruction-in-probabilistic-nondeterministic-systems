@@ -1,5 +1,5 @@
 #+title: The Epsilon-Program
-#+options: toc:nil
+#+options: toc:0
 #+property: header-args :exports both
 
 * The Program

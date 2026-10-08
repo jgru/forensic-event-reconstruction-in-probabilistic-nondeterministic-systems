@@ -1,5 +1,5 @@
 #+title: The models
-#+options: toc:nil
+#+options: toc:0
 
 This repository contains two probabilistic-nondeterministic programs
 modeled as MDPs: the so-called epsilon-program and a probabilistic

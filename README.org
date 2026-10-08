@@ -1,5 +1,5 @@
 #+title: Forensic Event Reconstruction in Probabilistic-Nondeterministic Systems
-#+options: toc:nil
+#+options: toc:0
 
 #+html: <a href="CITATION.cff"><img alt="Research Project" src="https://img.shields.io/badge/-Research%20Project-informational"/></a>
 #+html: <a href="https://www.python.org/"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10+-brightgreen"/></a>
