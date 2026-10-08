@@ -5,7 +5,7 @@
 #+html: <a href="https://www.python.org/"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10+-brightgreen"/></a>
 #+html: <a href="https://www.stormchecker.org/"><img alt="Storm 1.14.0" src="https://img.shields.io/badge/Dependency-Storm%201.14.0-yellow"/></a>
 #+html: <a href="https://github.com/moves-rwth/stormpy"><img alt="stormpy 1.14.0" src="https://img.shields.io/badge/Dependency-stormpy%201.14.0-yellow"/></a>
-#+html: <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/License-GPL--3.0-blue"/></a>
+#+html: <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/License-GPL--3.0--or--later-blue"/></a>
 #+html: <a href="Dockerfile"><img alt="Dockerized" src="https://img.shields.io/badge/-Dockerized-lightgrey"/></a>
 #+html: <a href="Dockerfile"><img height="24" width="24" src="https://cdn.jsdelivr.net/npm/simple-icons@v7/icons/docker.svg"/></a>
 
@@ -22,16 +22,17 @@ investigation (Listing 2) by Gladyshev and Patel (2004).
 
 * Reproduction
 
-To reproduce the tables in the paper's appendix run =./reproduce.sh=.
-It reports the toolchain versions, re-runs every code block in both
-notebooks and diffs the fresh output against what is recorded, and
-regenerates the model-size tables.
+To reproduce the paper's numbers run =./reproduce.sh=. It reports the
+toolchain versions, unit-tests the likelihood-ratio assembly, re-runs
+every code block in both notebooks and diffs the fresh output against
+what is recorded, and regenerates the model-size tables.
 
 #+begin_src bash
 # Docker: the base image already carries stormpy 1.14.0, Storm and Spot.
+# Mount build/ to keep the generated tables; without -v they stay in the container.
 docker build -t pec .
-docker run --rm pec            # full reproduction
-docker run --rm pec --smoke    # fast check (toolchain + one query)
+docker run --rm -v "$PWD/build:/artifact/build" pec          # full reproduction
+docker run --rm pec --smoke                                   # fast check (toolchain + one query)
 
 # Native (Python 3.10 or later; platforms with stormpy wheels, see Requirements):
 python3 -m venv .venv
@@ -43,11 +44,11 @@ A complete run ends like so:
 
 #+begin_example
 == toolchain ==
-python  3.11.2
+python  3.14.6
 stormpy 1.14.0
 
 == notebooks: tangle every code block to build/tangled/ and run it, checking the recorded output ==
-notebooks: 18/18 byte-identical, 2 tables match the recorded fragments (tangled to .../build/tangled)
+notebooks: 18/18 byte-identical, 2 tables match the recorded fragments (tangled to /Volumes/Store/lab/forensic-event-reconstruction-in-probabilistic-nondeterministic-systems/build/tangled)
 
 == sizes tables: write build/tables/{acme,eps}_case_models_table.tex (wall-clock, not byte-checked) ==
 wrote build/tables/acme_case_models_table.tex (4 worlds)
@@ -55,6 +56,21 @@ wrote build/tables/eps_case_models_table.tex (3 worlds)
 
 REPRODUCTION OK
 #+end_example
+
+=REPRODUCTION OK= means every notebook block reproduced its recorded
+output byte for byte; the recorded outputs carry the values provided
+in the submission (see the mapping below).
+
+The models have at most a few dozen states, so any machine that runs
+=stormpy= suffices. The build times in Table A.1 were measured on a
+commodity laptop (Apple MacBook Pro, M1). The captions of the
+generated size tables name the machine from the environment variable
+=PEC_HOST=, falling back to the OS and CPU architecture (a container
+cannot see the host):
+
+#+begin_src bash
+PEC_HOST="a commodity laptop (Apple MacBook Pro, M1)" ./reproduce.sh
+#+end_src
 
 
 
@@ -67,14 +83,15 @@ REPRODUCTION OK
 ├── .dockerignore    keeps host venvs, build/ and VCS data out of the image
 ├── .github/         CI workflow running the reproduction natively and in Docker
 ├── CITATION.cff     how to cite
-├── LICENSE          GPL-3.0
+├── LICENSE          GPL-3.0-or-later
 ├── models.org       overview of the two models with rendered state graphs
 ├── models/          the two PRISM models and their properties, plus the
 │                    hand-authored *.tex fragments (a listing and a state
 │                    graph per model)
 ├── figures/         the state graphs rendered to PNG (shown in models.org)
 ├── computation/     the two org notebooks and scripts/ (run_notebook_code.py, the
-│                    byte-repro gate; calc_lr_interval.py, the LR assembly;
+│                    byte-repro gate; calc_lr_interval.py, the LR assembly, and
+│                    its unit tests test_calc_lr_interval.py;
 │                    run_benchmark_on_models.py, the model-size benchmark)
 └── build/tables/    generated tables (written by a run): the LR tables from the
                      notebooks and the model-size tables from the benchmark
@@ -83,13 +100,14 @@ REPRODUCTION OK
 * The models
 See [[file:models.org][models.org]] for both state graphs and a short description of each model.
 
-- *Epsilon-program* (=models/eps.prism=, Listing 1). One of two candidate actions
-  runs; both leave the main artifact and differ only in how reliably they leave a
-  side trace. With the maintenance window off (phi=0) the ratio is the point value
-  999; turn it on (phi=1/2) and the four bounds separate into the interval
-  [999/2, 1998], whose ends land in different bands of the verbal scale. At eps=0 the
-  competing action is refuted and the ratio is unbounded. Walked through in
-  [[file:computation/eps.org][computation/eps.org]].
+- *Epsilon-program* (=models/eps.prism=, Listing 1). One of two
+  candidate actions runs; both leave the main artifact and differ only
+  in how reliably they leave a side trace. With the maintenance window
+  off (phi=0) the ratio is the point value 999; turn it on (phi=1/2)
+  and the four bounds separate into the interval [999/2, 1998], whose
+  ends land in different bands of the verbal scale. At eps=0 the
+  competing action is refuted and the ratio is unbounded. Walked
+  through in [[file:computation/eps.org][computation/eps.org]].
 - *ACME printer* (=models/acme_case.prism=, after Gladyshev and Patel, 2004). The
   directory is read at acquisition. A deletion record in the second entry gives the
   same ratio 1000 at every housekeeping rate, because that rate cancels between the
@@ -101,14 +119,15 @@ See [[file:models.org][models.org]] for both state graphs and a short descriptio
 
 [[file:computation/eps.org][computation/eps.org]] and [[file:computation/acme.org][computation/acme.org]] are literate walkthroughs
 of how to compute LR in MDPs. Each reproduces the paper's numbers from
-plain =stormpy= queries, so you can follow the method end to end. Both
-assemble their four probabilities into the paper's likelihood-ratio
-table through the function =calc_lr_interval.assemble_lr=
+plain =stormpy= queries, so you can follow the proposed method end to
+end. Both assemble their four probabilities into the paper's
+likelihood-ratio table through the function
+=calc_lr_interval.assemble_lr=
 (=computation/scripts/calc_lr_interval.py=).
 
-/Note:/ [[file:computation/scripts/run_notebook_code.py][run_notebook_code.py]] is used only by =reproduce.sh=, to
-tangle the code blocks, run them, and check the recorded outputs
-(without relying on Emacs' org-babel).
+/Note:/ [[file:computation/scripts/run_notebook_code.py][run_notebook_code.py]] is used only by =reproduce.sh=, to tangle
+the code blocks, run them, and check the recorded outputs (without
+relying on Emacs' org-babel).
 
 * LaTeX artifacts
 
