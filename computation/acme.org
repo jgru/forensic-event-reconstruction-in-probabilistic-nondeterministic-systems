@@ -186,8 +186,8 @@ the first slot found empty at acquisition.
 
 ** Hypothesis one: Alice printed
 
-If Alice really did submit her job, how likely is it that the examiners find
-the directory as they did, Bob's deletion records in both entries? [fn:1]
+If Alice really did submit her job, how likely is it that the examiners find the
+directory as they did, Bob's deletion records in both entries? [fn:1]
 
 #+name: bare-q1
 #+begin_src sh :session none :results output :noweb yes
@@ -203,15 +203,15 @@ PY
 : w=1,delta=1/1000,q=199/200  obsE1andE2_min  Pmin=? [F "obsE1andE2"]  =  198801/200000
 : w=1,delta=1/1000,q=199/200  obsE1andE2_max  Pmax=? [F "obsE1andE2"]  =  198801/200000
 
-The value is =(1-delta)*q=: Alice's job holds =e1=, so Bob's first job
-certainly lands in =e2=; his second job must reuse =e1= rather than misfile
-(=1-delta=); and both records must survive housekeeping (=q=).
+The value is =(1-delta)*q=: Alice's job holds =e1=, so Bob's first job certainly
+lands in =e2=; his second job must reuse =e1= rather than misfile (=1-delta=);
+and both records must survive housekeeping (=q=).
 
 ** Hypothesis two: Alice never printed
 
-If Alice never submitted any print job at all, Bob's first job takes
-=e1=, and the second entry is reached only when the printer misfiles
-his second job; both records must then still survive housekeeping.
+If Alice never submitted any print job at all, Bob's first job takes =e1=, and
+the second entry is reached only when the printer misfiles his second job; both
+records must then still survive housekeeping.
 
 #+name: bare-q2
 #+begin_src sh :session none :results output :noweb yes
@@ -227,14 +227,14 @@ PY
 : w=2,delta=1/1000,q=199/200  obsE1andE2_min  Pmin=? [F "obsE1andE2"]  =  199/200000
 : w=2,delta=1/1000,q=199/200  obsE1andE2_max  Pmax=? [F "obsE1andE2"]  =  199/200000
 
-The value is =delta*q=. The survival factor is the same =q= in both
-worlds, because it is the same spooler.
+The value is =delta*q=. The survival factor is the same =q= in both worlds,
+because it is the same spooler.
 
 ** Forming the LR
 
-The likelihood ratio is reported through its two bounds =LR^min= and
-=LR^max= (def. elrbounds). The meta-property is assembled from four
-separate queries, in two separate worlds.
+The likelihood ratio is reported through its two bounds =LR^min= and =LR^max=
+(def. elrbounds). The meta-property is assembled from four separate queries, in
+two separate worlds.
 
 #+name: bare-assembly
 #+begin_src sh :session none :results output :noweb yes
@@ -278,16 +278,16 @@ LR^max = p^max_sub_A / p^min_skip_A = (198801/200000) / (199/200000) = 999
                  ~ [999.0, 999.0]
 #+end_example
 
-Both bounds are the same point value =999 = (1-delta)/delta=. The
-=199/200= survival factor appears in both worlds' numbers and divides
-out, so whatever the spooler's unknown configuration, the found
-directory is 999 times more probable if Alice printed.
+Both bounds are the same point value =999 = (1-delta)/delta=. The =199/200=
+survival factor appears in both worlds' numbers and divides out, so whatever the
+spooler's unknown configuration, the found directory is 999 times more probable
+if Alice printed.
 
 ** Changing the unknown configuration
 
-Now we test that claim and swap the housekeeping survival rate for its
-opposite extreme (lazy to aggressive, one character pair in the
-constants string) and re-form the ratio.
+Now we test that claim and swap the housekeeping survival rate for its opposite
+extreme (lazy to aggressive, one character pair in the constants string) and
+re-form the ratio.
 
 #+name: bare-qswap
 #+begin_src sh :session none :results output :noweb yes
@@ -307,14 +307,14 @@ PY
 : 
 : LR = (999/200000) / (1/200000) = 999
 
-We get the same =LR=999= at a survival rate 199 times smaller. Both
-records were written before housekeeping ever ran.
+We get the same =LR=999= at a survival rate 199 times smaller. Both records were
+written before housekeeping ever ran.
 
 ** Turning delta to zero
 
-We now keep the same question and set =delta= to 0. This will answer
-the question what happens if the printer never misfiles a job into the
-second entry at all?
+We now keep the same question and set =delta= to 0. This will answer the
+question what happens if the printer never misfiles a job into the second entry
+at all?
 
 #+name: bare-delta0
 #+begin_src sh :session none :results output :noweb yes
@@ -338,27 +338,21 @@ The =skip_A= world can no longer produce the directory at all:
 case, =+infinity=. The competing hypothesis is refuted immediately,
 and the boolean notion of sufficient evidence is recovered.
 
-** Reading only the second entry
+** Evaluating only the second entry
 
-The paper's table also reports the second entry on its own, =obsE2only=
-(=e2=DEL_B= at acquisition, =e1= ignored). Dropping the =e1= clause changes
-only the =submit_A= side: there =e2= holds Bob's record whenever his first
-job printed into it, whether or not his second job later misfiles, so
-=p_{sub_A}= rises from =(1-delta)*q= to =q= (=199/200=). In the =skip_A=
-world the misfile is the only way into =e2= and it leaves Bob's first record
-in =e1= anyway, so =p_{skip_A}= stays =delta*q=. The ratio becomes
-=1/delta = 1000= instead of =999=, still the same at every =q=, and at
-=delta=0= it is again unbounded. The four values per row are printed by the
-table block below.
+We now look at the evidential value of the second entry on its own, i.e.,
+=obsE2only= (=e2=DEL_B= at acquisition, =e1= ignored). Dropping the =e1= clause
+changes only the =submit_A= side: there =e2= holds Bob's record whenever his
+first job printed into it, whether or not his second job later misfiles, so
+=p_{sub_A}= rises from =(1-delta)*q= to =q= (=199/200=). In the =skip_A= world
+the misfile is the only way into =e2= and it leaves Bob's first record in =e1=
+anyway, so =p_{skip_A}= stays =delta*q=. The ratio becomes =1/delta = 1000=
+instead of =999=, marginally stronger evidential value.
 
-** Asking what absence proves
+** Evaluating absence
 
-Every question so far has asked what a record that is there proves. Turn it
-around: suppose the examiner had acquired the job directory and found slot
-two empty. What would that have proven? This is the question a defence
-usually asks, and the artifact answers it with the same queries and the
-same assembly used for everything above. Both q points are asked, because
-this is the row where q does not cancel:
+No we suppose the examiner had acquired the job directory and found
+the second slot empty (=e2=bot=).
 
 #+name: bare-obsE2empty
 #+begin_src sh :session none :results output :noweb yes
@@ -382,13 +376,12 @@ PY
 : w=2,delta=1/1000,q=1/200  obsE2empty_min  Pmin=? [F "obsE2empty"]  =  199999/200000
 : w=2,delta=1/1000,q=1/200  obsE2empty_max  Pmax=? [F "obsE2empty"]  =  199999/200000
 
-Per q the values are points: =1 - q= in the world where Alice
-submitted (Bob's second job certainly went there, so the slot is empty
-exactly when the reclamation pass cleared it) and =1 - delta*q= in the
-world where she did not (the slot is almost always empty anyway,
-because Bob's second job usually lands elsewhere). But =q= does not
-cancel between =1 - q= and =1 - delta*q=: the two instantiations give
-genuinely different ratios.
+Per =q= the values are points: =1-q= in the world where Alice submitted (Bob's
+second job certainly went there, so the slot is empty exactly when the
+housekeeping pass cleared it) and =1-delta*q= in the world where she did not
+(the slot is almost always empty anyway, because Bob's second job usually lands
+elsewhere). But =q= does not cancel between =1-q= and =1-delta*q=: the two
+instantiations give genuinely different ratios.
 
 #+name: bare-obsE2empty-assembly
 #+begin_src sh :session none :results output :noweb yes
@@ -429,16 +422,11 @@ LR^max = p^max_sub_A / p^min_skip_A = (1/200) / (199801/200000) = 1000/199801
 [LR^min, LR^max] = [1000/199801, 1000/199801]  ~ [0.0050, 0.0050]
 #+end_example
 
-Under lazy housekeeping an empty slot speaks clearly for the =skip_A=
-story (=~ 1/200=); rerun the same assembly at =q=1/200= (the values
-are already printed above) and the ratio is =199000/199999 ~ 0.995=,
-barely any assistance. The direction never flips: =(1-q)/(1-delta*q)=
-lies below one for every =q= strictly between 0 and 1, so an empty
-second slot can only exculpate, but by an amount that genuinely
-depends on the unknown configuration, from no assistance as =q=
-approaches 0 to nearly categorical as =q= approaches 1. A found trace
-gives the same ratio at every =q=; a missing one gives much less, and
-=q= sets how much less.
+Under lazy housekeeping an empty slot favors the =skip_A= hypothesis (=~
+1/200=); rerun the same assembly at =q=1/200= and the ratio is =199000/199999 ~
+0.995=, basically neutral evidence; however, the direction never flips:
+=(1-q)/(1-delta*q)= lies below one for every =q= strictly between 0 and 1, so an
+empty second slot can only give support for =skip_A=.
 
 ** What the unresolved dispute does
 
@@ -463,50 +451,9 @@ pmin_skip = ask("w=2,delta=1/1000,q=199/200", "obsE1empty_min")
 pmax_skip = ask("w=2,delta=1/1000,q=199/200", "obsE1empty_max")
 
 # The cross-world assembly of the LR bounds (def. elrbounds), the one place
-# separately optimized probabilities get divided.
-lr_min, lr_max = pmin_sub / pmax_skip, pmax_sub / pmin_skip
 
-print()
-print(f"Alice submitted, dispute 2 left open (w=1):  p^min = {pmin_sub}   p^max = {pmax_sub}")
-print(f"Alice skipped                        (w=2):  p^min = {pmin_skip}   p^max = {pmax_skip}")
-print()
-print(f"LR^min = p^min_sub_A / p^max_skip_A = ({pmin_sub}) / ({pmax_skip}) = {lr_min}")
-print(f"LR^max = p^max_sub_A / p^min_skip_A = ({pmax_sub}) / ({pmin_skip}) = {lr_max}")
-print(f"[LR^min, LR^max] = [{lr_min}, {lr_max}]")
-print(f"p^min_sub_A == p^max_skip_A: {pmin_sub == pmax_skip} -- LR^min is exactly 1 by this equality")
-print(f"                 ~ [{float(lr_min):.1f}, {float(lr_max):.4f}]")
-PY
-#+end_src
 
-#+RESULTS: bare-obsE1empty
-#+begin_example
-w=1,delta=1/1000,q=199/200  obsE1empty_min  Pmin=? [F "obsE1empty"]  =  1/200
-w=1,delta=1/1000,q=199/200  obsE1empty_max  Pmax=? [F "obsE1empty"]  =  1199/200000
-w=2,delta=1/1000,q=199/200  obsE1empty_min  Pmin=? [F "obsE1empty"]  =  1/200
-w=2,delta=1/1000,q=199/200  obsE1empty_max  Pmax=? [F "obsE1empty"]  =  1/200
-
-Alice submitted, dispute 2 left open (w=1):  p^min = 1/200   p^max = 1199/200000
-Alice skipped                        (w=2):  p^min = 1/200   p^max = 1/200
-
-LR^min = p^min_sub_A / p^max_skip_A = (1/200) / (1/200) = 1
-LR^max = p^max_sub_A / p^min_skip_A = (1199/200000) / (1/200) = 1199/1000
-[LR^min, LR^max] = [1, 1199/1000]
-p^min_sub_A == p^max_skip_A: True -- LR^min is exactly 1 by this equality
-                 ~ [1.0, 1.1990]
-#+end_example
-
-A genuine interval, and every endpoint is attained by an actual
-resolution of the open dispute. The sceptical reading (her job
-printed, so the slot could only be empty if housekeeping cleared it)
-gives exactly the =skip_A= world's own value: =LR^min= is exactly
-one, shown above as the equality =p^min_sub_A == p^max_skip_A= rather
-than by a division. The favourable reading (her job was cancelled,
-leaving the slot empty on its own) lifts =LR^max= to =1199/1000=. An
-empty first slot can never favor the =skip_A= story, and it favors
-=submit_A= at most marginally, so this row demonstrates the bracketing
-mechanism rather than evidential power.
-
-** The four shapes
+** Summary of the results
 
 | what you ask, and with which constants                    | the four numbers (p^min/p^max per world)          | what comes out                              |
 |-----------------------------------------------------------+---------------------------------------------------+---------------------------------------------|
@@ -515,25 +462,15 @@ mechanism rather than evidential power.
 | =obsE2empty=, =delta=1/1000=, =q=199/200=                 | 1/200, 1/200, 199801/200000, 199801/200000        | the point value =1000/199801=, q-dependent  |
 | =obsE1empty=, =delta=1/1000=, =q=199/200=, dispute 2 open | 1/200, 1199/200000, 1/200, 1/200                  | =[1, 1199/1000]=                            |
 
-A point value arises when nothing the model leaves open can affect the
-answer, here even with a choice still present, because the facet is
-invariant under it; for the found directory the point is moreover the
-same at every =q=, because the shared survival factor cancels, while
-for the absent record it genuinely moves with =q=. An unbounded ratio
-is a different verdict altogether, a refutation, not just a very large
-number. An interval is what a genuinely unresolved in-episode
-choice produces: the LR bounds of def. elrbounds bracket the open
-dispute, =LR^min= and =LR^max= each attained by one of its resolutions.
+A point value arises when the restricted models collapse to a DTMC, i.e.,
+nothing is left open. For the found directory the point is moreover the same at
+every =q=, because the shared survival factor cancels, while for the absent
+record it changes with =q=.
 
 * Model sizes
 
-The sizes of the restricted worlds are exact facts of the build (reachable-state,
-choice and transition counts), identical across the two q instantiation points (every
-branch weight is nonzero for q strictly between 0 and 1, so the sizes are q-invariant).
-The block below reports them, using only the two model files and stormpy. Build cost and
-per-query runtime are a wall-clock measurement rather than an exact fact, so they fall
-outside this notebook's byte-for-byte regeneration, and are produced separately by =computation/scripts/run_benchmark_on_models.py=,
-which writes the appendix table =build/tables/acme_case_models_table.tex= (\cref{tab:acme-models}).
+The block below reports model sizes as derived from =stormpy=. Build cost and
+per-query runtime are wall-clock measurements
 
 #+name: bench-sizes
 #+begin_src sh :session none :results output :noweb yes
@@ -759,16 +696,6 @@ w=2,delta=1/1000,q=199/200  obsE1empty_max  Pmax=? [F "obsE1empty"]  =  1/200
   \label{tab:acme-lr}
 \end{table}
 #+end_example
-
-** Picking it up
-
-The file written above, =build/tables/acme_case_table.tex=, is a complete, self-contained =table= float.
-The paper adds exactly one line, =\input{build/tables/acme_case_table.tex}=, to print it; the table carries
-its own =\label{tab:acme-lr}= for cross-reference, uses the paper preamble's =\id= macro, the
-paper's =\ac=/=\acp= acronym entries =LR= and =SE=, and the =booktabs= package (add
-=\usepackage{booktabs}= to the preamble). The float is a single-column =table[h]=. Re-running the block above
-rewrites =acme_case_table.tex= byte for byte: the paper's numbers stay tied to this artifact, not
-to a transcript someone once copied out of it.
 
 * Footnotes
 
