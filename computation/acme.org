@@ -1,19 +1,22 @@
-#+title: The ACME printer case study, straight from the model files
+#+title: The ACME printer investigation
 #+options: toc:nil
 #+property: header-args :exports both
 
-* The dispute
+* The Scenario
 
-ACME Manufacturing runs a local area network with two computers and one
-shared, networked printer, used by Alice and Bob. Alice declines to cover
-her share of the printer's maintenance, claiming she has never submitted a
-print job; Bob, the only other user, contests this. The dispute over who
-used the printer, and when, is Gladyshev & Patel's (2004) fictitious example,
-and we adopt it here as the second worked case study of the paper's
-formalization.
+Gladyshev & Patel (2004) drafted the ACME printer investigation in 2004 to
+demonstrate his method for event reconstruction based on FSMs by solving a
+dispute over who used the printer. We adopt it here as a basis for extending it
+to a probabilistic-nondeterministic system.
 
-The manufacturer's own description of the device is the evidence both sides
-argue from:
+** Original Setup
+Originally, a local area network with two computers and one shared, networked
+printer is operated in this scenario. It is used by Alice and Bob. Alice
+declines to cover her share of the printer's maintenance costs, claiming she has
+never submitted a print job; Bob, the only other user, contests this.
+
+The manufacturer's own description of the device is the evidence both
+sides argue from:
 
 #+begin_example
 1. When a print job is received from the user it is stored in the first
@@ -26,64 +29,84 @@ argue from:
 5. Initially, all directory entries are empty.
 #+end_example
 
-Two directory entries are modeled, =e1= and =e2=.
+Two directory entries are modeled, =e1= and =e2=. When a investigation
+is kicked off, the examiners find =e1=del_B= and =e2=del_B=.
 
-Rule 1 makes the second entry the discriminative one. A deleted entry
-counts as unallocated and is reused, so a lone user's jobs only ever
-occupy =e1=: the next job takes =e1= back the moment the previous one is
-marked deleted. A deletion record owned by Bob can sit in =e2= only if
-=e1= still held another user's active job when one of Bob's submissions
-arrived. We fix the timeline as part of the framework of circumstances:
-Alice arrives before Bob, Bob submits and prints two jobs, and Alice's
-job, if she filed one, is still queued when Bob submits his first. Under
-that timeline Alice's job occupies =e1= when Bob's first submission
-arrives, so that job lands in =e2= and, once printed, leaves =del_B=
-there. If Alice never filed, =e1= is free for Bob's first job, and =e2=
-is reached only when the allocator misfiles his second. Bob's two jobs
-are conceded in both worlds; only Alice's is in dispute. The examiner
-acquires the directory with both slots holding Bob's record, =e1=del_B=
-and =e2=del_B= at =st=7=. The =e1= record is Bob's own later printing and
-is neutral between the two accounts, so the discriminative component is
-=e2=del_B=.
+Rule 1 makes the second entry the discriminative one. A deleted entry counts as
+unallocated and is reused, so a lone user's jobs only ever occupy =e1=: the next
+job takes =e1= back the moment the previous one is marked deleted. A deletion
+record owned by Bob can sit in =e2= only if =e1= still held another user's
+active job when one of Bob's submissions arrived. We fix the timeline as part of
+the framework of circumstances: Alice arrives before Bob, Bob submits and prints
+two jobs, and Alice's job, if she filed one, is still queued when Bob submits
+his first. Under that timeline Alice's job occupies =e1= when Bob's first
+submission arrives, so that job lands in =e2= and, once printed, leaves =del_B=
+there. If Alice never filed, =e1= is free for Bob's first job, and =e2= is
+reached only when the allocator misfiles his second. Bob's two jobs are conceded
+in both worlds; only Alice's is in dispute.
 
-Four kinds of uncertainty, each handled differently. There are two
-decision states. /Dispute 1/ (=submit_A= vs =skip_A=) is whether Alice
-submitted a job at all, and /dispute 2/ (=print_A= vs =cancel_A=,
-nested inside the =submit_A= world) is what happened to Alice's pending
-job. These are the hypotheses, removed by model restriction, except
-where a dispute is deliberately left unresolved and the checker
-brackets it. =delta= is the probabilistic rate at which the allocator
-misfiles a job into the next entry instead of reusing the first
-unallocated one. =q= is the rate at which a deletion record survives
-the spooler's housekeeping to acquisition: a standing configuration of
-the one physical spooler, fixed before the episode and identical under
-both hypotheses. It is an unknown element of the framework of
-circumstances, so it enters the model as a shared parameter,
-instantiated per analysis exactly like =delta=, never as a choice any
-scheduler resolves. A model checker never computes a likelihood ratio itself. It is
-assembled afterwards from four separately optimized extremal
-probabilities, pairing the two restricted worlds against each other.
+** Probabilistic, non-deterministic extension
 
-* The queries
+We extend this scenario and model a PNS by introducing the following:
+
+- Misallocation rate $\delta$ :: When a user submits again after an earlier job
+  of theirs has printed, the allocator should reuse the entry that the job
+  freed. A deletion record or an empty entry is equally reusable With
+  probability $\delta$ it misses that entry and falls through to the next one
+  instead, affecting only \emph{where} the job lands, not whether it prints. We
+  assume the mechanism has been documented by fault injection as $\delta =
+  10^{-3}$.
+- Spooler housekeeping $q$ :: A deletion record survives only if the spooler's
+  periodic housekeeping has not reclaimed it before the job directory is
+  acquired. The housekeeping schedule is a configuration of the spooler, fixed
+  independently and hence identical in both worlds, but unknown to the examiner:
+  an unknown element of the framework of circumstances. We therefore carry the
+  per-episode survival probability as a parameter~$q$ and evaluate each
+  defensible value, illustrated by $q{=}0.995$ (lazy housekeeping) and
+  $q{=}0.005$ (aggressive).
+
+Four kinds of uncertainty are handled differently. There are two decision
+states. /Dispute 1/ (=submit_A= vs =skip_A=) is whether Alice submitted a job at
+all, and /dispute 2/ (=print_A= vs =cancel_A=, nested inside the =submit_A=
+world) is what happened to Alice's pending job. These are the hypotheses,
+removed by model restriction, except where a dispute is deliberately left
+unresolved and the checker brackets it. =delta= is the probabilistic rate at
+which the allocator misfiles a job into the next entry instead of reusing the
+first unallocated one. =q= is the rate at which a deletion record survives the
+spooler's housekeeping to acquisition: a standing configuration of the one
+physical spooler, fixed before the episode and identical under both hypotheses.
+It is an unknown element of the framework of circumstances, so it enters the
+model as a shared parameter, instantiated per analysis exactly like =delta=,
+never as a choice any scheduler resolves.
+
+We model this on a timeline. See [[file:/Volumes/Store/lab/forensic-event-reconstruction-in-probabilistic-nondeterministic-systems/models.org][=../models.org=]] for a state graph and
+a more detailed write-up.
+
+This is modeled as =acme_case.prism=
+* The Computation
 
 This section computes the result from =acme_case.prism= and
 =acme_case.props= using =stormpy=.
 
-Use a virtual environment with stormpy installed. Every block below
-calls =../.venv/bin/python= from =computation/=; point that call site at
-your own stormpy install if you need to.
+Use a virtual environment with =stormpy= installed. Every block below
+calls =../.venv/bin/python= from =computation/=; modify that call site
+at your own stormpy install if you need to.
 
 ** Inputs
 The two model files above, a model checker, and a little connective
 code that runs the checker and reads its answers.
 
-
 Notes:
-- =build_sparse_exact_model= gives exact rational arithmetic, with no floating point;
-- the solver is pinned to policy iteration, so the reported bound is proven attained;
-- the constants are handed to Storm as a rational string (no rounding);
-- every build is checked for deadlocks, so a silently broken model will be flagged; and
-- every build is checked for exactly one initial state, so the single value read below is unambiguous.
+- =build_sparse_exact_model= gives exact rational arithmetic, with no floating
+  point;
+- the solver is pinned to policy iteration, so the reported bound is proven
+  attained;
+- the constants are handed to Storm as a rational string (so we ensure
+  there's no rounding);
+- every build is checked for deadlocks, so a silently broken model will be
+  flagged; and
+- every build is checked for exactly one initial state, so the single value read
+  below is unambiguous.
 
 #+name: plain-storm-helper
 #+begin_src python :eval no :exports code
@@ -118,37 +141,35 @@ def ask(consts, prop_name):
     return value
 #+end_src
 
-** Which constants make which world
+** Model restriction
 
-A word on notation first: the queries below are the paper's four boundary
-probabilities. =p^min_{sub_A,E}= is the minimum probability of the
-observation over all schedulers of the world where Alice submitted, and so
-on (Eqs. (2) and (3), Sec. 5.1), one min/max pair per hypothesis-induced
-world. The transcripts print them as =p^min= / =p^max= per world, and the
-two LR bounds assembled from them as =LR^min= and =LR^max= (def. elrbounds).
+=p^min_{sub_A,E}= is the minimum probability of the observation over all
+schedulers of the world where Alice submitted, and so on (Eqs. (2) and (3), Sec.
+5.1), one min/max pair per hypothesis-induced world. The transcripts print them
+as =p^min= / =p^max= per world, and the two LR bounds assembled from them as
+=LR^min= and =LR^max= (def. elrbounds).
 
-=acme_case.prism= has four undefined constants. Two restrict the
-model; two instantiate shared framework parameters.
+=acme_case.prism= has four undefined constants. Two restrict the model; two
+instantiate shared framework parameters.
 
-| Var=Val         | Semantics                                                              |
-|-----------------+------------------------------------------------------------------------|
-| =d1=1=          | Alice submitted her job (the =submit_A= world)                         |
-| =d1=2=          | Alice never submitted (the =skip_A= world)                             |
-| =d1=0=          | First action left undecided, both possible                             |
-| =d2=0=          | What happened to Alice's job left open                                 |
-| =d2=1= / =d2=2= | Her job printed / cancelled                                            |
-| =delta=1/1000=  | The rate at which the printer misfiles a new job into the second entry |
-| =delta=0=       | A printer that never misfiles                                          |
+| Var=Val         | Semantics                                                                  |
+|-----------------+----------------------------------------------------------------------------|
+| =d1=1=          | Alice submitted her job (the =submit_A= world)                             |
+| =d1=2=          | Alice never submitted (the =skip_A= world)                                 |
+| =d1=0=          | First action left undecided, both possible                                 |
+| =d2=0=          | What happened to Alice's job left open                                     |
+| =d2=1= / =d2=2= | Her job printed / cancelled                                                |
+| =delta=1/1000=  | The rate at which the printer misfiles a new job into the second entry     |
+| =delta=0=       | A printer that never misfiles                                              |
 | =q=199/200=     | Lazy housekeeping: a deletion record almost always survives to acquisition |
-| =q=1/200=       | Aggressive housekeeping: it almost never does                          |
+| =q=1/200=       | Aggressive housekeeping: it almost never does                              |
 
-Deleting a candidate action restricts the /model/ by setting one of the
-=d{1,2}= variables. =q= and =delta= are never selectors: they are
-conditions of the device, the same in every world of one analysis,
-which is why =q= is a constant and not a scheduler choice. (Were the
-scheduler to pick the housekeeping configuration per world, the
-assembly could divide one configuration's numerator by another's
-denominator, a comparison no coherent state of affairs attains.)
+Deleting a candidate action restricts the /model/ by setting one of the =d{1,2}=
+variables. =q= and =delta= are never selectors: they are conditions of the
+device, the same in every world of one analysis, which is why =q= is a constant
+and not a scheduler choice. (Were the scheduler to pick the housekeeping
+configuration per world, the assembly could divide one configuration's numerator
+by another's denominator, a comparison no coherent state of affairs attains.)
 
 We use these labels. =obsE2only= is =e2=DEL_B & st=7=: entry two holds a
 deletion record owned by Bob, and the episode has reached the stage
@@ -630,11 +651,8 @@ PY
 : d1=1,d2=0,delta=0,q=199/200  states=11 choices=12 transitions=13
 : d1=2,d2=0,delta=0,q=199/200  states=9 choices=9 transitions=10
 
-The models are tiny by design. The hard part was never the state space, it
-was the modelling: which restricted world, which reading of the facet, and
-which uncertainty gets which formal device.
 
-* From numbers to a table
+* Table Generation
 
 
 #+name: paper-table
@@ -653,8 +671,7 @@ import calc_lr_interval as lr_interval
 # the paper's names (acq = found at acquisition, abs = absence) and appear only as row comments. The paper tabulates
 # these six rows: the whole acquired directory first, then the e2-only reading, and the absence
 # facets. Every row shares the same world pair, sub_A vs skip_A, stated once in the caption. The
-# obsE1empty row's target world additionally leaves dispute 2 free (d2=0), which is what makes it
-# the Def. 1 interval row.
+# obsE1empty row's target world additionally leaves dispute 2 free (d2=0).
 ROWS = (
     ("acqE1E2@1/1000,q=199/200", "obsE1andE2", "1/1000", "199/200",
      "d1=1,d2=0,delta=1/1000,q=199/200", "d1=2,d2=0,delta=1/1000,q=199/200"),
