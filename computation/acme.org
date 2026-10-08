@@ -123,7 +123,7 @@ def ask(consts, prop_name):
 A word on notation first: the queries below are the paper's four boundary
 probabilities. =p^min_{sub_A,E}= is the minimum probability of the
 observation over all schedulers of the world where Alice submitted, and so
-on (eq. pmin/pmax of Sec. 5.3), one min/max pair per hypothesis-induced
+on (Eqs. (2) and (3), Sec. 5.1), one min/max pair per hypothesis-induced
 world. The transcripts print them as =p^min= / =p^max= per world, and the
 two LR bounds assembled from them as =LR^min= and =LR^max= (def. elrbounds).
 

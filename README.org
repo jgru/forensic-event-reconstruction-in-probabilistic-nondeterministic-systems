@@ -12,8 +12,8 @@
 This is the accompanying repository for the article "Forensic Event
 Reconstruction in Probabilistic-Nondeterministic Systems." It computes
 the likelihood ratio in a Markov Decision Process (MDP) from four
-scheduler-extremal probability queries of a single path event, using the
-probabilistic model checker [[https://www.stormchecker.org/][Storm]] through =stormpy=.
+scheduler-extremal probability queries of a LTL reachability query,
+using the probabilistic model checker [[https://www.stormchecker.org/][Storm]] through =stormpy=.
 
 The repository contains two models: the paper's epsilon-program
 (Listing 1), which is crafted in the spirit of the toy examples by
