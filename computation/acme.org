@@ -54,8 +54,8 @@ We extend this scenario and model a PNS by introducing the following:
   freed. A deletion record or an empty entry is equally reusable With
   probability $\delta$ it misses that entry and falls through to the next one
   instead, affecting only \emph{where} the job lands, not whether it prints. We
-  assume the mechanism has been documented by fault injection as $\delta =
-  10^{-3}$.
+  stipulate $\delta = 10^{-3}$, a rate that fault injection on a real device
+  would supply.
 - Spooler housekeeping $q$ :: A deletion record survives only if the spooler's
   periodic housekeeping has not reclaimed it before the job directory is
   acquired. The housekeeping schedule is a configuration of the spooler, fixed
@@ -594,7 +594,7 @@ HEADER = r"""\begin{table}[h]
 
 FOOTER = r"""    \bottomrule
   \end{tabular}
-  \caption{\acp{LR} for the probabilistic ACME case study. $\mathcal{M}^{\id{sub}_A}$ against $\mathcal{M}^{\id{skip}_A}$, each facet read at the acquired state. A world's column gives $[p^{\min}, p^{\max}]$, the LR column $[\operatorname{LR}^{\min}_{\mathcal{M}}, \operatorname{LR}^{\max}_{\mathcal{M}}]$, each as one value where both coincide; $\infty$ marks a refuted competitor, and a ratio below one supports $\id{skip}_A$. The found directory supports $\id{sub}_A$, and its second entry alone is boolean \ac{SE} at $\delta = 0$; an empty $e_2$ supports $\id{skip}_A$ only under lazy housekeeping; an empty $e_1$ is neutral.}
+  \caption{\acp{LR} for the probabilistic ACME case study, $\mathcal{M}^{\id{sub}_A}$ against $\mathcal{M}^{\id{skip}_A}$, each facet read at the acquired state; unless noted, $\delta = 10^{-3}$ and $q = \frac{199}{200}$. $\operatorname{LR}^{\min}_{\mathcal{M}}$ and $\operatorname{LR}^{\max}_{\mathcal{M}}$ abbreviate $\operatorname{LR}^{\min}_{\mathcal{M}}(E, \id{sub}_A, \id{skip}_A)$ and $\operatorname{LR}^{\max}_{\mathcal{M}}(E, \id{sub}_A, \id{skip}_A)$ (Definition~\ref{def:elrbounds}); $\infty$ marks a refuted competitor, and a ratio below one supports $\id{skip}_A$. The found directory supports $\id{sub}_A$, and its second entry alone is boolean \ac{SE} at $\delta = 0$; an empty $e_2$ supports $\id{skip}_A$ only under lazy housekeeping; an empty $e_1$ is neutral.}
   \label{tab:acme-lr}
 \end{table}
 """
@@ -653,7 +653,7 @@ w=2,delta=1/1000,q=199/200  obsE1empty_max  Pmax=? [F "obsE1empty"]  =  1/200
     $e_1 = \bot$ & $10^{-3}$ & $\frac{199}{200}$ & $[\frac{1}{200},\ \frac{1199}{200000}]$ & $\frac{1}{200}$ & $[1,\ \frac{1199}{1000}]$ & none \\ % absEp@1/1000,q=199/200
     \bottomrule
   \end{tabular}
-  \caption{\acp{LR} for the probabilistic ACME case study. $\mathcal{M}^{\id{sub}_A}$ against $\mathcal{M}^{\id{skip}_A}$, each facet read at the acquired state. A world's column gives $[p^{\min}, p^{\max}]$, the LR column $[\operatorname{LR}^{\min}_{\mathcal{M}}, \operatorname{LR}^{\max}_{\mathcal{M}}]$, each as one value where both coincide; $\infty$ marks a refuted competitor, and a ratio below one supports $\id{skip}_A$. The found directory supports $\id{sub}_A$, and its second entry alone is boolean \ac{SE} at $\delta = 0$; an empty $e_2$ supports $\id{skip}_A$ only under lazy housekeeping; an empty $e_1$ is neutral.}
+  \caption{\acp{LR} for the probabilistic ACME case study, $\mathcal{M}^{\id{sub}_A}$ against $\mathcal{M}^{\id{skip}_A}$, each facet read at the acquired state; unless noted, $\delta = 10^{-3}$ and $q = \frac{199}{200}$. $\operatorname{LR}^{\min}_{\mathcal{M}}$ and $\operatorname{LR}^{\max}_{\mathcal{M}}$ abbreviate $\operatorname{LR}^{\min}_{\mathcal{M}}(E, \id{sub}_A, \id{skip}_A)$ and $\operatorname{LR}^{\max}_{\mathcal{M}}(E, \id{sub}_A, \id{skip}_A)$ (Definition~\ref{def:elrbounds}); $\infty$ marks a refuted competitor, and a ratio below one supports $\id{skip}_A$. The found directory supports $\id{sub}_A$, and its second entry alone is boolean \ac{SE} at $\delta = 0$; an empty $e_2$ supports $\id{skip}_A$ only under lazy housekeeping; an empty $e_1$ is neutral.}
   \label{tab:acme-lr}
 \end{table}
 #+end_example

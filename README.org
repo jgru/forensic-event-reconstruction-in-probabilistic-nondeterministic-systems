@@ -62,7 +62,7 @@ output byte for byte; the recorded outputs carry the values provided
 in the submission (see the mapping below).
 
 The models have at most a few dozen states, so any machine that runs
-=stormpy= suffices. The build times in Table A.1 were measured on a
+=stormpy= suffices. The build times in Table A.2 were measured on a
 commodity laptop (Apple MacBook Pro, M1). The captions of the
 generated size tables name the machine from the environment variable
 =PEC_HOST=, falling back to the OS and CPU architecture (a container
