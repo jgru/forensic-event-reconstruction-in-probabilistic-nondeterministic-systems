@@ -525,21 +525,15 @@ def _frac_text(f):
     return f"\\frac{{{f.numerator}}}{{{f.denominator}}}"
 
 
-def _render_world(p_min, p_max):
-    # [p^min, p^max] for one world, or one value if they coincide
-    if p_min == p_max:
-        return f"${_frac_text(p_min)}$"
-    return f"$[{_frac_text(p_min)},\\ {_frac_text(p_max)}]$"
+def _render_value(f):
+    return r"$\infty$" if f is lr_interval.INF else f"${_frac_text(f)}$"
 
 
-def _render_ratio(verdict):
-    if verdict.case == "point_value":
-        return f"${_frac_text(verdict.point)}$"
-    if verdict.case == "finite_interval":
-        return f"$[{_frac_text(verdict.floor)},\\ {_frac_text(verdict.ceiling)}]$"
-    if verdict.case == "sigma2_refuted_inf":
-        return r"$\infty$"
-    raise ValueError(f"unrendered §5.4 case tag: {verdict.case!r}")
+def _render_ratios(verdict):
+    # LR^min and LR^max, one column each
+    if verdict.case not in ("point_value", "finite_interval", "sigma2_refuted_inf"):
+        raise ValueError(f"unrendered case tag: {verdict.case!r}")
+    return _render_value(verdict.floor), _render_value(verdict.ceiling)
 
 
 def _short_band(band):
@@ -573,30 +567,30 @@ for row_key, stem, delta_str, q_str, tconsts, cconsts in ROWS:
         FACET_EVIDENCE[stem],
         DELTA_TEXT[delta_str],
         Q_TEXT[q_str],
-        _render_world(n_min, n_max),
-        _render_world(d_min, d_max),
-        _render_ratio(verdict),
+        _render_value(n_min), _render_value(n_max),
+        _render_value(d_min), _render_value(d_max),
+        *_render_ratios(verdict),
         _render_support(verdict),
     )
     lines.append("    " + " & ".join(cells) + f" \\\\ % {row_key}")
 
 # Needs definition of \id macro, the LR and SE acronyms (\ac/\acp) as well as booktabs
-HEADER = r"""\begin{table}[h]
+HEADER = r"""\begin{table*}[h]
   \centering
   \footnotesize
   \setlength{\tabcolsep}{3pt}
   \renewcommand{\arraystretch}{1.3}
-  \begin{tabular}{@{}lllllll@{}}
+  \begin{tabular}{@{}llllllllll@{}}
     \toprule
-    {\bfseries\boldmath Evidence $e$} & {\bfseries\boldmath $\delta$} & {\bfseries\boldmath $q$} & {\bfseries\boldmath $p_{\id{sub}_A}$} & {\bfseries\boldmath $p_{\id{skip}_A}$} & \bfseries LR & \bfseries Support \\
+    {\bfseries\boldmath Facet $E$} & {\bfseries\boldmath $\delta$} & {\bfseries\boldmath $q$} & {\boldmath $p^{\min}_{\id{sub}_A,E}$} & {\boldmath $p^{\max}_{\id{sub}_A,E}$} & {\boldmath $p^{\min}_{\id{skip}_A,E}$} & {\boldmath $p^{\max}_{\id{skip}_A,E}$} & {\boldmath $\operatorname{LR}^{\min}_{\mathcal{M}}$} & {\boldmath $\operatorname{LR}^{\max}_{\mathcal{M}}$} & \bfseries Support \\
     \midrule
 """
 
 FOOTER = r"""    \bottomrule
   \end{tabular}
-  \caption{\acp{LR} for the probabilistic ACME case study, $\mathcal{M}^{\id{sub}_A}$ against $\mathcal{M}^{\id{skip}_A}$, each facet read at the acquired state; unless noted, $\delta = 10^{-3}$ and $q = \frac{199}{200}$. $\operatorname{LR}^{\min}_{\mathcal{M}}$ and $\operatorname{LR}^{\max}_{\mathcal{M}}$ abbreviate $\operatorname{LR}^{\min}_{\mathcal{M}}(E, \id{sub}_A, \id{skip}_A)$ and $\operatorname{LR}^{\max}_{\mathcal{M}}(E, \id{sub}_A, \id{skip}_A)$ (Definition~\ref{def:elrbounds}); $\infty$ marks a refuted competitor, and a ratio below one supports $\id{skip}_A$. The found directory supports $\id{sub}_A$, and its second entry alone is boolean \ac{SE} at $\delta = 0$; an empty $e_2$ supports $\id{skip}_A$ only under lazy housekeeping; an empty $e_1$ is neutral.}
+  \caption{\acp{LR} for the probabilistic ACME case study, $\mathcal{M}^{\id{sub}_A}$ against $\mathcal{M}^{\id{skip}_A}$, each facet read at the acquired state. $\operatorname{LR}^{\min}_{\mathcal{M}}$ and $\operatorname{LR}^{\max}_{\mathcal{M}}$ abbreviate $\operatorname{LR}^{\min}_{\mathcal{M}}(E, \id{sub}_A, \id{skip}_A)$ and $\operatorname{LR}^{\max}_{\mathcal{M}}(E, \id{sub}_A, \id{skip}_A)$ (Definition~\ref{def:elrbounds}); $\infty$ marks a refuted competitor, and a ratio below one supports $\id{skip}_A$. The found directory supports $\id{sub}_A$, and its second entry alone is boolean \ac{SE} at $\delta = 0$; an empty $e_2$ supports $\id{skip}_A$, negligibly under aggressive housekeeping; an empty $e_1$ is neutral.}
   \label{tab:acme-lr}
-\end{table}
+\end{table*}
 """
 
 fragment = HEADER + "\n".join(lines) + "\n" + FOOTER
@@ -636,26 +630,26 @@ w=1,delta=1/1000,q=199/200  obsE1empty_min  Pmin=? [F "obsE1empty"]  =  1/200
 w=1,delta=1/1000,q=199/200  obsE1empty_max  Pmax=? [F "obsE1empty"]  =  1199/200000
 w=2,delta=1/1000,q=199/200  obsE1empty_min  Pmin=? [F "obsE1empty"]  =  1/200
 w=2,delta=1/1000,q=199/200  obsE1empty_max  Pmax=? [F "obsE1empty"]  =  1/200
-\begin{table}[h]
+\begin{table*}[h]
   \centering
   \footnotesize
   \setlength{\tabcolsep}{3pt}
   \renewcommand{\arraystretch}{1.3}
-  \begin{tabular}{@{}lllllll@{}}
+  \begin{tabular}{@{}llllllllll@{}}
     \toprule
-    {\bfseries\boldmath Evidence $e$} & {\bfseries\boldmath $\delta$} & {\bfseries\boldmath $q$} & {\bfseries\boldmath $p_{\id{sub}_A}$} & {\bfseries\boldmath $p_{\id{skip}_A}$} & \bfseries LR & \bfseries Support \\
+    {\bfseries\boldmath Facet $E$} & {\bfseries\boldmath $\delta$} & {\bfseries\boldmath $q$} & {\boldmath $p^{\min}_{\id{sub}_A,E}$} & {\boldmath $p^{\max}_{\id{sub}_A,E}$} & {\boldmath $p^{\min}_{\id{skip}_A,E}$} & {\boldmath $p^{\max}_{\id{skip}_A,E}$} & {\boldmath $\operatorname{LR}^{\min}_{\mathcal{M}}$} & {\boldmath $\operatorname{LR}^{\max}_{\mathcal{M}}$} & \bfseries Support \\
     \midrule
-    $e_1{=}e_2{=}\id{del}_B$ & $10^{-3}$ & $\frac{199}{200}$ & $\frac{198801}{200000}$ & $\frac{199}{200000}$ & $999$ & moderately strong \\ % acqE1E2@1/1000,q=199/200
-    $e_2 = \id{del}_B$ & $10^{-3}$ & $\frac{199}{200}$ & $\frac{199}{200}$ & $\frac{199}{200000}$ & $10^{3}$ & strong \\ % acqE@1/1000,q=199/200
-    $e_2 = \id{del}_B$ & $0$ & $\frac{199}{200}$ & $\frac{199}{200}$ & $0$ & $\infty$ & extremely strong \\ % acqE@0,q=199/200
-    $e_2 = \bot$ & $10^{-3}$ & $\frac{199}{200}$ & $\frac{1}{200}$ & $\frac{199801}{200000}$ & $\frac{1000}{199801}$ & moderately strong \\ % absE@1/1000,q=199/200
-    $e_2 = \bot$ & $10^{-3}$ & $\frac{1}{200}$ & $\frac{199}{200}$ & $\frac{199999}{200000}$ & $\frac{199000}{199999}$ & none \\ % absE@1/1000,q=1/200
-    $e_1 = \bot$ & $10^{-3}$ & $\frac{199}{200}$ & $[\frac{1}{200},\ \frac{1199}{200000}]$ & $\frac{1}{200}$ & $[1,\ \frac{1199}{1000}]$ & none \\ % absEp@1/1000,q=199/200
+    $e_1{=}e_2{=}\id{del}_B$ & $10^{-3}$ & $\frac{199}{200}$ & $\frac{198801}{200000}$ & $\frac{198801}{200000}$ & $\frac{199}{200000}$ & $\frac{199}{200000}$ & $999$ & $999$ & moderately strong \\ % acqE1E2@1/1000,q=199/200
+    $e_2 = \id{del}_B$ & $10^{-3}$ & $\frac{199}{200}$ & $\frac{199}{200}$ & $\frac{199}{200}$ & $\frac{199}{200000}$ & $\frac{199}{200000}$ & $10^{3}$ & $10^{3}$ & strong \\ % acqE@1/1000,q=199/200
+    $e_2 = \id{del}_B$ & $0$ & $\frac{199}{200}$ & $\frac{199}{200}$ & $\frac{199}{200}$ & $0$ & $0$ & $\infty$ & $\infty$ & extremely strong \\ % acqE@0,q=199/200
+    $e_2 = \bot$ & $10^{-3}$ & $\frac{199}{200}$ & $\frac{1}{200}$ & $\frac{1}{200}$ & $\frac{199801}{200000}$ & $\frac{199801}{200000}$ & $\frac{1000}{199801}$ & $\frac{1000}{199801}$ & moderately strong \\ % absE@1/1000,q=199/200
+    $e_2 = \bot$ & $10^{-3}$ & $\frac{1}{200}$ & $\frac{199}{200}$ & $\frac{199}{200}$ & $\frac{199999}{200000}$ & $\frac{199999}{200000}$ & $\frac{199000}{199999}$ & $\frac{199000}{199999}$ & none \\ % absE@1/1000,q=1/200
+    $e_1 = \bot$ & $10^{-3}$ & $\frac{199}{200}$ & $\frac{1}{200}$ & $\frac{1199}{200000}$ & $\frac{1}{200}$ & $\frac{1}{200}$ & $1$ & $\frac{1199}{1000}$ & none \\ % absEp@1/1000,q=199/200
     \bottomrule
   \end{tabular}
-  \caption{\acp{LR} for the probabilistic ACME case study, $\mathcal{M}^{\id{sub}_A}$ against $\mathcal{M}^{\id{skip}_A}$, each facet read at the acquired state; unless noted, $\delta = 10^{-3}$ and $q = \frac{199}{200}$. $\operatorname{LR}^{\min}_{\mathcal{M}}$ and $\operatorname{LR}^{\max}_{\mathcal{M}}$ abbreviate $\operatorname{LR}^{\min}_{\mathcal{M}}(E, \id{sub}_A, \id{skip}_A)$ and $\operatorname{LR}^{\max}_{\mathcal{M}}(E, \id{sub}_A, \id{skip}_A)$ (Definition~\ref{def:elrbounds}); $\infty$ marks a refuted competitor, and a ratio below one supports $\id{skip}_A$. The found directory supports $\id{sub}_A$, and its second entry alone is boolean \ac{SE} at $\delta = 0$; an empty $e_2$ supports $\id{skip}_A$ only under lazy housekeeping; an empty $e_1$ is neutral.}
+  \caption{\acp{LR} for the probabilistic ACME case study, $\mathcal{M}^{\id{sub}_A}$ against $\mathcal{M}^{\id{skip}_A}$, each facet read at the acquired state. $\operatorname{LR}^{\min}_{\mathcal{M}}$ and $\operatorname{LR}^{\max}_{\mathcal{M}}$ abbreviate $\operatorname{LR}^{\min}_{\mathcal{M}}(E, \id{sub}_A, \id{skip}_A)$ and $\operatorname{LR}^{\max}_{\mathcal{M}}(E, \id{sub}_A, \id{skip}_A)$ (Definition~\ref{def:elrbounds}); $\infty$ marks a refuted competitor, and a ratio below one supports $\id{skip}_A$. The found directory supports $\id{sub}_A$, and its second entry alone is boolean \ac{SE} at $\delta = 0$; an empty $e_2$ supports $\id{skip}_A$, negligibly under aggressive housekeeping; an empty $e_1$ is neutral.}
   \label{tab:acme-lr}
-\end{table}
+\end{table*}
 #+end_example
 
 * Footnotes
