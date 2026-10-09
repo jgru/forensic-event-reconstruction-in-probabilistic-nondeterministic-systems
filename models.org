@@ -57,7 +57,7 @@ We model two nondeterministic, probabilistic storage effects:
   both worlds, so it is carried as a parameter and evaluated at =q=0.995= (lazy)
   and =q=0.005= (aggressive).
 
-#+caption: State graph of the ACME model, rendered from =models/acme_mdp_horizontal.tex=. Each state shows =e1= and =e2=; the column is the stage =st=. Edges carry their action; dots mark probabilistic branching (placement race =delta=, housekeeping survival =q=). The acquired states at =st=7= are absorbing; the dashed one is where housekeeping wiped both entries. The shaded state is the full facet =e1=e2=del_B= at =st=7=, reachable in both worlds. The parts reachable after =sub_A= (top) and =skip_A= (bottom) are the two restricted worlds.
+#+caption: State graph of the ACME model, rendered from =models/acme_mdp_horizontal.tex=. Each state shows =e1= and =e2=; the column is the stage =st=. Edges carry their action; dots mark probabilistic branching (misallocation =delta=, housekeeping survival =q=). The acquired states at =st=7= are absorbing; the dashed one is where housekeeping wiped both entries. The shaded state is the full facet =e1=e2=del_B= at =st=7=, reachable in both worlds. The parts reachable after =sub_A= (top) and =skip_A= (bottom) are the two restricted worlds.
 #+name: fig-acme-mdp
 [[file:figures/acme_mdp.png]]
 

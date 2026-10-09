@@ -26,7 +26,7 @@
   \node[state]          (p4) at (\Xe, 4.4)  {$\id{del}_A$\\$\id{del}_B$};
   \node[state]          (c4) at (\Xe, 2.625)  {$\bot$\\$\id{del}_B$};
   \node[state]          (k4) at (\Xe, -1.78) {$\id{del}_B$\\$\bot$};
-  % subB2: the placement race
+  % subB2: misallocation
   \node[act] (dp) at (\Xr, 4.4)  {};
   \node[act] (dc) at (\Xr, 2.625)  {};
   \node[act] (dk) at (\Xr, -1.78) {};
@@ -103,11 +103,11 @@
 \caption{State graph of the ACME model (Lst.~\ref{lst:acme-case}):
   each state shows the values of $e_1$ and $e_2$, as spelled out in the
   initial state; the column gives its stage $\mathit{st}$. Edges carry
-  their action; dots mark probabilistic branching (placement race
+  their action; dots mark probabilistic branching (misallocation
   $\delta$, housekeeping survival $q$). The acquired states at
   $\mathit{st}{=}7$ are absorbing; the dashed one,
   whose entries housekeeping wiped, is the single state every
-  housekeeping failure ($1{-}q$) reaches. The shaded state is the full
+  reclamation ($1{-}q$) reaches. The shaded state is the full
   facet $E \equiv (e_1 = e_2 = \id{del}_B \land st=7)$, reachable in both worlds. The parts reachable after $\id{sub}_A$ (top) and $\id{skip}_A$ (bottom) are the two restricted worlds.}
 \label{fig:acme-mdp}
 \end{figure*}
